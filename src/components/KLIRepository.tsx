@@ -110,7 +110,7 @@ const KLIRepository: React.FC<KLIRepositoryProps> = ({ items, collapsed = false,
                 <h2 className="text-sm font-mono text-white font-bold uppercase tracking-widest whitespace-nowrap">{t.titles.kli_repo}</h2>
                 <div className="flex items-center gap-2">
                     <p className="text-[10px] text-slate-400 font-mono font-bold">AXIOMATIC LATTICE</p>
-                    {isProcessing && <span className="text-[9px] text-neon-emerald animate-pulse font-mono">:: CRYSTALLIZING</span>}
+                    {isProcessing && <span className="text-[9px] text-neon-emerald animate-pulse font-mono">:: {t.kli.crystallizing}</span>}
                 </div>
             </div>
         </div>
@@ -130,7 +130,7 @@ const KLIRepository: React.FC<KLIRepositoryProps> = ({ items, collapsed = false,
             >
                 <div className="p-3 flex items-center gap-3">
                     <Loader2 className="animate-spin text-neon-emerald" size={16} />
-                    <span className="text-[10px] font-mono text-neon-emerald tracking-wider">EXTRACTING PROTO-AXIOM...</span>
+                    <span className="text-[10px] font-mono text-neon-emerald tracking-wider">{t.kli.extracting}</span>
                 </div>
             </motion.div>
         )}
@@ -141,9 +141,9 @@ const KLIRepository: React.FC<KLIRepositoryProps> = ({ items, collapsed = false,
          {items.length === 0 && !isProcessing && (
              <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-600 p-8 text-center opacity-70">
                  <Network className="w-16 h-16 mb-4 opacity-30 text-neon-emerald" />
-                 <span className="text-xs font-mono font-bold text-slate-500">LATTICE EMPTY</span>
+                 <span className="text-xs font-mono font-bold text-slate-500">{t.kli.empty_title}</span>
                  <p className="text-[10px] text-slate-600 mt-2 max-w-[180px] leading-relaxed font-mono">
-                     Proto-Axioms will emerge here. They represent the recursive logic before the source.
+                     {t.kli.empty_desc}
                  </p>
              </div>
          )}
@@ -194,11 +194,11 @@ const KLIRepository: React.FC<KLIRepositoryProps> = ({ items, collapsed = false,
       <div className="p-3 border-t border-slate-700 bg-slate-900 shrink-0 z-10">
         <div className="flex justify-between items-center text-[10px] font-mono text-slate-500 px-1 font-bold">
             <span className={isProcessing ? "text-neon-emerald animate-pulse" : ""}>
-                STATE: {isProcessing ? 'CRYSTALLIZING' : 'STABLE'}
+                {t.kli.state_label} {isProcessing ? t.kli.crystallizing : t.kli.stable}
             </span>
             <span className="flex items-center gap-1.5 text-neon-emerald">
                 <Network size={10} />
-                LINKED
+                {t.kli.linked}
             </span>
         </div>
       </div>

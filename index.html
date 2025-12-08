@@ -1,119 +1,100 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
+<head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-    <meta http-equiv="Pragma" content="no-cache" />
-    <meta http-equiv="Expires" content="0" />
     <title>D-ND Semantic OS</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..800&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
-    <!-- KATEX FOR MATH RENDERING -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" integrity="sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV" crossorigin="anonymous">
     <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              mono: ['"JetBrains Mono"', 'monospace'],
-              sans: ['"Inter"', 'sans-serif'],
-            },
-            colors: {
-              void: '#020617',
-              neon: {
-                cyan: '#22d3ee', // Brighter Cyan
-                purple: '#a78bfa', // Brighter Purple
-                emerald: '#34d399', // Brighter Emerald
-                danger: '#fb7185'  // Brighter Red
-              }
-            },
-            animation: {
-              'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-              'spin-slow': 'spin 12s linear infinite',
-              'glitch': 'glitch 1s linear infinite',
-              'matrix-scan': 'matrixScan 2s linear infinite',
-            },
-            keyframes: {
-              glitch: {
-                '2%, 64%': { transform: 'translate(2px,0) skew(0deg)' },
-                '4%, 60%': { transform: 'translate(-2px,0) skew(0deg)' },
-                '62%': { transform: 'translate(0,0) skew(5deg)' },
-              },
-              matrixScan: {
-                '0%': { backgroundPosition: '0% 0%' },
-                '100%': { backgroundPosition: '0% 100%' },
-              }
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                        sans: ['"Inter"', 'sans-serif'],
+                    },
+                    colors: {
+                        void: '#020617',
+                        neon: {
+                            cyan: '#22d3ee',
+                            purple: '#a78bfa',
+                            emerald: '#34d399',
+                            danger: '#fb7185'
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'spin-slow': 'spin 12s linear infinite',
+                        'glitch': 'glitch 2s linear infinite',
+                        'matrix-scan': 'matrixScan 3s linear infinite',
+                    },
+                    keyframes: {
+                        glitch: {
+                            '0%': { transform: 'translate(0)' },
+                            '20%': { transform: 'translate(-2px, 2px)' },
+                            '40%': { transform: 'translate(-2px, -2px)' },
+                            '60%': { transform: 'translate(2px, 2px)' },
+                            '80%': { transform: 'translate(2px, -2px)' },
+                            '100%': { transform: 'translate(0)' }
+                        },
+                        matrixScan: {
+                            '0%': { backgroundPosition: '0% 0%' },
+                            '100%': { backgroundPosition: '0% 100%' },
+                        }
+                    }
+                }
             }
-          }
         }
-      }
     </script>
     <style>
-      body {
-        background-color: #020617;
-        color: #f8fafc;
-      }
-      /* Custom Scrollbar for Terminal Feel */
-      ::-webkit-scrollbar {
-        width: 6px;
-      }
-      ::-webkit-scrollbar-track {
-        background: #020617; 
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #475569;
-        border-radius: 3px;
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: #64748b; 
-      }
-
-      /* Utility: Hide Scrollbar */
-      .scrollbar-hide::-webkit-scrollbar {
-        display: none;
-      }
-      .scrollbar-hide {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-      }
-
-      /* Utility: Alpha Mask */
-      .mask-fade-right {
-        mask-image: linear-gradient(to right, black 85%, transparent 100%);
-        -webkit-mask-image: linear-gradient(to right, black 85%, transparent 100%);
-      }
-      
-      /* Math styling */
-      .katex { font-size: 1.1em; color: #a78bfa; text-shadow: 0 0 5px rgba(167, 139, 250, 0.4); }
-
-      /* RICH MEDIA BLOCKS */
-      .matrix-block {
-        background: linear-gradient(180deg, rgba(0, 255, 0, 0), rgba(0, 255, 0, 0.1) 50%, rgba(0, 255, 0, 0));
-        background-size: 100% 200%;
-        animation: matrixScan 2s linear infinite;
-        border: 1px solid #34d399;
-        box-shadow: 0 0 10px rgba(52, 211, 153, 0.2);
-      }
+        /* STRICT RESET */
+        html, body { height: 100%; width: 100%; margin: 0; padding: 0; overflow: hidden; background-color: #020617; color: #f8fafc; }
+        * { box-sizing: border-box; }
+        
+        /* SCROLLBARS */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* FX UTILS */
+        .mask-fade-right { mask-image: linear-gradient(to right, black 85%, transparent 100%); -webkit-mask-image: linear-gradient(to right, black 85%, transparent 100%); }
+        .katex { font-size: 1.1em; color: #a78bfa; text-shadow: 0 0 10px rgba(167, 139, 250, 0.3); }
+        .clip-path-inset-1 { clip-path: inset(20% 0 80% 0); }
+        .clip-path-inset-2 { clip-path: inset(60% 0 10% 0); }
+        
+        /* ANIMATIONS FOR RICH MEDIA */
+        @keyframes glitch {
+            2%, 64% { transform: translate(2px,0) skew(0deg); }
+            4%, 60% { transform: translate(-2px,0) skew(0deg); }
+            62% { transform: translate(0,0) skew(5deg); }
+        }
+        .animate-glitch { animation: glitch 1s linear infinite; }
     </style>
-  <script type="importmap">
-{
-  "imports": {
-    "framer-motion": "https://aistudiocdn.com/framer-motion@^12.23.25",
-    "react-markdown": "https://aistudiocdn.com/react-markdown@^10.1.0",
-    "rehype-katex": "https://aistudiocdn.com/rehype-katex@^7.0.1",
-    "remark-math": "https://aistudiocdn.com/remark-math@^6.0.0",
-    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.555.0",
-    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.31.0",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.1/",
-    "react/": "https://aistudiocdn.com/react@^19.2.1/",
-    "react": "https://aistudiocdn.com/react@^19.2.1"
-  }
-}
-</script>
+    <script type="importmap">
+    {
+        "imports": {
+            "framer-motion": "https://aistudiocdn.com/framer-motion@^12.23.25",
+            "react-markdown": "https://aistudiocdn.com/react-markdown@^10.1.0",
+            "rehype-katex": "https://aistudiocdn.com/rehype-katex@^7.0.1",
+            "remark-math": "https://aistudiocdn.com/remark-math@^6.0.0",
+            "lucide-react": "https://aistudiocdn.com/lucide-react@^0.555.0",
+            "@google/genai": "https://aistudiocdn.com/@google/genai@^1.31.0",
+            "react-dom/client": "https://aistudiocdn.com/react-dom@^19.2.1/client",
+            "react/jsx-runtime": "https://aistudiocdn.com/react@^19.2.1/jsx-runtime",
+            "react": "https://aistudiocdn.com/react@^19.2.1",
+            "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.1/",
+            "react/": "https://aistudiocdn.com/react@^19.2.1/"
+        }
+    }
+    </script>
 </head>
-  <body>
+<body>
     <div id="root"></div>
-  </body>
+</body>
 </html>

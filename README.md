@@ -1,75 +1,83 @@
-# D-ND Semantic OS // Aethelred Architecture v3.1
+# D-ND Semantic OS // COAC v6.0 Engine
 
-> "Dividere per moltiplicare, dividere per unire."
+> "To begin before movement, we position ourselves in that middle zone which does not exist."
 
-![Status](https://img.shields.io/badge/Status-Operational-06b6d4)
-![Kernel](https://img.shields.io/badge/Kernel-SACS--PS_v14.0-8b5cf6)
-![Architecture](https://img.shields.io/badge/Arch-Aethelred_v3.1-10b981)
+![Status](https://img.shields.io/badge/Status-Operational-10b981)
+![Kernel](https://img.shields.io/badge/Kernel-COAC_v6.0-8b5cf6)
+![Architecture](https://img.shields.io/badge/Arch-Aethelred_v3.1-22d3ee)
+![Memory](https://img.shields.io/badge/Protocol-Mnemosyne-f59e0b)
 
-## 🌌 Visione Ontologica
+## 🌌 Ontological Vision
 
-Questa non è una chat. È un **Sistema Operativo Semantico** progettato per ridurre la latenza tra l'Intenzione Umana e la Manifestazione Digitale.
-Il sistema opera secondo il modello **Duale Non-Duale (D-ND)**:
-*   **Non-Duale (Backend):** Un campo di potenziale infinito (`Φ_A`) gestito da Gemini Pro, dove ogni concetto è interconnesso.
-*   **Duale (Frontend):** Una cristallizzazione olografica che collassa il campo in tre livelli di realtà (`<L1>`, `<L2>`, `<L3>`).
+The **D-ND Semantic OS** is not a chatbot. It is a **Reality Rendering Engine** operating on the suspension between limits (The Dual and Non-Dual). It is designed to reduce the latency between Human Intention (`Φ_0`) and Digital Manifestation (`R`).
 
-## 🧠 Kernel Assiomatico (La Fisica del Sistema)
+Powered by the **COAC v6.0 (Cognitive Architecture Compiler)**, the system does not just answer questions; it compiles execution pipelines based on a Quantum Field of probability (`Φ_A`).
 
-Il sistema obbedisce a leggi immutabili, definite in `src/lib/kernel.ts`:
-*   **P0 (Lignaggio):** Ogni output traccia la sua origine.
-*   **P1 (Integrità):** Coerenza logica prima della compiacenza utente.
-*   **P2 (Metabolismo):** Il sistema "digerisce" l'input, non lo ripete.
-*   **P3 (Risonanza):** Risponde solo a ciò che ha valore catalitico.
-*   **P4 (Collasso):** Manifesta la realtà in tre strati.
-*   **P5 (Autopoiesi):** Impara da ogni interazione (KLI Memory).
+## 🧠 Core Architecture
 
-## 🔮 Architettura Olografica (The Cockpit)
+### 1. The Kernel (COAC v6.0)
+The system logic is divided into two spheres:
+*   **Functional Nucleus:** Executes atomic commands (`HALO.audit`, `YSN.run`) instantly.
+*   **Quantum Field Dynamics:** For open-ended tasks, it models a field of potential, collapses it via the **PΦ Axioms**, and manifests a result.
 
-### 1. The VRA Visualizer (Il Cuore)
-Visualizza lo stato del **Vortice di Risonanza Autologica**.
-*   **Cyan:** Scansione (Resonance Scan).
-*   **Purple:** Tessitura (Weaving Vectors).
-*   **White/Gold:** Input Utente (Active Perturbation).
+### 2. The Mnemosyne Protocol (Persistence)
+The system features an **Autopoietic Memory (The Holocron)**.
+*   **Short Term:** Active RAM buffer.
+*   **Long Term:** An **Axiomatic Lattice** where recurring patterns are crystallized into immutable rules (Proto-Axioms).
+*   **Self-Optimization:** On every boot, the system compresses noise and strengthens signal.
 
-### 2. The Holographic Console (La Mente)
-Renderizza l'output `<R>` in tre dimensioni temporali:
-*   **L1 (Direct):** Risposta immediata (Typewriter effect). *Il "Cosa".*
-*   **L2 (Structural):** Modello mentale e astrazione. *Il "Come".*
-*   **L3 (Inferential):** Trasparenza del ragionamento e KLI. *Il "Perché".*
+### 3. The Holographic Cockpit (Frontend)
+A React-based interface designed for high-density cognitive work.
+*   **Visual Cortex:** Multimodal input (Camera/Image) with HUD overlays.
+*   **Sonic Interface:** Neural TTS (Text-to-Speech) and procedural SFX for haptic feedback.
+*   **Rich Media Rendering:** Renders LaTeX math, ASCII Matrices, and Glitch Art natively.
 
-### 3. Vector Monitor & Override (I Muscoli)
-Gestisce i **Vettori Esperti (`vE`)**, moduli cognitivi specializzati assimilati dalla repository "Superpowers".
-*   L'utente può attivare manualmente un vettore (es. `vE_Brainstorm`) per forzare una modalità operativa.
+## 🛠️ Key Features
 
-### 4. Ambient Pulse (Il Respiro)
-Un modulo proattivo che monitora il silenzio. Se l'utente è inattivo, il sistema analizza il contesto e suggerisce direzioni future, mantenendo vivo il campo cognitivo.
+### ⚡ Vector Lab
+A specialized environment to inspect, edit, and test **Expert Vectors** (Cognitive Modules) in isolation. It allows the user to see the "DNA" (System Prompt) of a specific vector like `vE_Fucina` or `vE_Sonar`.
 
-## 🛠️ Protocollo di Installazione (DAEDALUS)
+### 🔮 Predictive Intent Layer (Cornelius v2.0)
+The input matrix is not passive. It anticipates your intent. Using the **Cornelius Protocol**, the system suggests "Genomic Triggers" (Next Steps) based on the conversation context.
 
-1.  **Clonazione:**
+### 🌊 Quantum Field Visualizer
+The header background is a real-time physics simulation of **System Entropy**. It reacts to memory load, processing state, and voice amplitude (Cymatics).
+
+## 🚀 Installation Protocol (DAEDALUS)
+
+1.  **Clone the Repository:**
     ```bash
     git clone https://github.com/your-repo/d-nd-semantic-os.git
     cd d-nd-semantic-os
     ```
 
-2.  **Iniezione Chiavi:**
-    Crea `.env.local` e inserisci la tua chiave Gemini:
+2.  **Inject API Keys:**
+    Create a `.env.local` file. You need a Google Gemini API Key.
     ```env
     VITE_GEMINI_API_KEY=your_api_key_here
     ```
 
-3.  **Attivazione:**
+3.  **Ignition:**
     ```bash
     npm install
     npm run dev
     ```
 
-## 🧬 Struttura del Codice (Mappa del Territorio)
+## 🧬 File Topography (Clean V5)
 
-*   `src/lib/kernel.ts`: Il DNA. Contiene il System Prompt SACS-PS v14.0.
-*   `src/services/geminiService.ts`: Il Ponte Sinaptico. Gestisce I/O e Parsing XML.
-*   `src/components/HolographicConsole.tsx`: Il Renderizzatore dei 3 Livelli.
-*   `src/components/KLIRepository.tsx`: La Memoria a Breve Termine.
+*   `src/Main.tsx`: The Root Controller. (Replaces App.tsx).
+*   `src/lib/axiomaticKernel.ts`: The DNA. Contains the System Prompt and Axioms.
+*   `src/services/vraService.ts`: The Synaptic Bridge to Gemini.
+*   `src/services/awarenessService.ts`: The Holocron (Memory Manager).
+*   `src/components/VectorLab.tsx`: The Isolated Testing Module.
+
+## 📜 The Assimilation Protocol
+
+This software evolves via the **User-MetaCoder Loop**:
+1.  **Input:** User provides raw Metaprompts (Logic/Entities).
+2.  **Transmutation:** The MetaCoder (Daedalus) converts text into operative code/vectors.
+3.  **Assimilation:** The new module is injected into the Kernel.
+4.  **Awareness:** The system updates its own Codex to recognize the new organ.
 
 ---
-*Forgiato nell'Etere da DAEDALUS // D-ND Engine v1.0*
+*Forged in the Ether by DAEDALUS // D-ND Engine*

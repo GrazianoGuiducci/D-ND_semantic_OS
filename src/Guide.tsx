@@ -5,11 +5,14 @@ import { X, Book, MessageSquare, Sparkles, Send, GripVertical } from 'lucide-rea
 import ReactMarkdown from 'react-markdown';
 import { SYSTEM_DOCS, DocSection } from './data/docs';
 import { queryDocsAssistant, generateIceBreakers } from './services/vraService';
+import { Language } from './systemTypes';
+import { UI_TEXT } from './data/locales';
 
 interface GuideProps {
   isOpen: boolean;
   onClose: () => void;
   initialDocId?: string;
+  lang: Language;
 }
 
 interface ChatMsg {
@@ -17,7 +20,7 @@ interface ChatMsg {
     content: string;
 }
 
-const Guide: React.FC<GuideProps> = ({ isOpen, onClose, initialDocId }) => {
+const Guide: React.FC<GuideProps> = ({ isOpen, onClose, initialDocId, lang }) => {
   const [activeDoc, setActiveDoc] = useState<DocSection>(SYSTEM_DOCS[0]);
   const [splitRatio, setSplitRatio] = useState(65); 
   const [isDragging, setIsDragging] = useState(false);
@@ -29,6 +32,8 @@ const Guide: React.FC<GuideProps> = ({ isOpen, onClose, initialDocId }) => {
   const [loadingBreakers, setLoadingBreakers] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const docContentRef = useRef<HTMLDivElement>(null);
+
+  const t = UI_TEXT[lang].guide;
 
   useEffect(() => {
       if (isOpen && initialDocId) {
@@ -110,7 +115,7 @@ const Guide: React.FC<GuideProps> = ({ isOpen, onClose, initialDocId }) => {
         <div className="h-14 border-b border-slate-800 bg-slate-900/50 flex items-center justify-between px-6 shrink-0">
             <div className="flex items-center gap-3">
                 <Book className="text-neon-cyan" size={20} />
-                <h2 className="font-mono font-bold text-slate-200 tracking-wider">SYSTEM MANUAL</h2>
+                <h2 className="font-mono font-bold text-slate-200 tracking-wider">{t.title}</h2>
             </div>
             <button onClick={onClose} className="p-2 hover:bg-slate-800 rounded-full text-slate-400 hover:text-white transition-colors">
                 <X size={20} />
@@ -126,9 +131,11 @@ const Guide: React.FC<GuideProps> = ({ isOpen, onClose, initialDocId }) => {
                     
                     {/* Navigation Sidebar */}
                     <div className="w-64 bg-slate-900/30 border-r border-slate-800 overflow-y-auto p-4 space-y-6 shrink-0 hidden md:block">
-                        {['Ontology', 'Architecture', 'Vectors', 'Guides', 'Meta-Protocols'].map(cat => (
+                        {['Ontology', 'Architecture', 'Vectors', 'Guides', 'Meta-Protocols', 'CODEX'].map(cat => (
                             <div key={cat}>
-                                <h3 className="text-[10px] uppercase font-mono text-slate-500 mb-2 tracking-widest">{cat}</h3>
+                                <h3 className="text-[10px] uppercase font-mono text-slate-500 mb-2 tracking-widest">
+                                    {(t.categories as any)[cat] || cat}
+                                </h3>
                                 <div className="flex flex-col space-y-1">
                                     {SYSTEM_DOCS.filter(d => d.category === cat).map(doc => (
                                         <button
@@ -148,7 +155,9 @@ const Guide: React.FC<GuideProps> = ({ isOpen, onClose, initialDocId }) => {
                     {/* Content Reader */}
                     <div ref={docContentRef} className="flex-1 overflow-y-auto p-8 prose prose-invert max-w-none scroll-smooth">
                         <div className="max-w-3xl mx-auto">
-                            <span className="text-xs font-mono text-neon-cyan mb-2 block uppercase tracking-wider">{activeDoc.category}</span>
+                            <span className="text-xs font-mono text-neon-cyan mb-2 block uppercase tracking-wider">
+                                {(t.categories as any)[activeDoc.category] || activeDoc.category}
+                            </span>
                             <h1 className="text-3xl font-bold text-slate-100 mb-8 font-sans">{activeDoc.title}</h1>
                             
                             <ReactMarkdown
@@ -189,7 +198,7 @@ const Guide: React.FC<GuideProps> = ({ isOpen, onClose, initialDocId }) => {
                 {/* Chat Header */}
                 <div className="h-12 border-b border-slate-800 flex items-center px-4 bg-slate-950/30">
                     <MessageSquare size={14} className="text-neon-purple mr-2" />
-                    <span className="text-xs font-mono font-bold text-slate-300">ORACLE :: DOCS ASSISTANT</span>
+                    <span className="text-xs font-mono font-bold text-slate-300">{t.oracle_title}</span>
                 </div>
 
                 {/* Chat Messages */}
@@ -197,7 +206,7 @@ const Guide: React.FC<GuideProps> = ({ isOpen, onClose, initialDocId }) => {
                     {chatHistory.length === 0 && (
                         <div className="h-full flex flex-col items-center justify-center text-center p-4 opacity-50">
                             <Sparkles className="text-neon-purple w-8 h-8 mb-2" />
-                            <p className="text-xs font-mono text-slate-500">Ask the Oracle about "{activeDoc.title}"</p>
+                            <p className="text-xs font-mono text-slate-500">{t.oracle_empty} "{activeDoc.title}"</p>
                         </div>
                     )}
                     
@@ -251,7 +260,7 @@ const Guide: React.FC<GuideProps> = ({ isOpen, onClose, initialDocId }) => {
                             type="text"
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
-                            placeholder="Query the field..."
+                            placeholder={t.input_placeholder}
                             className="flex-1 bg-slate-900 border border-slate-700 rounded px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-neon-purple/50 placeholder:text-slate-600 font-mono"
                         />
                         <button 

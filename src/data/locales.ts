@@ -20,7 +20,17 @@ export const UI_TEXT = {
       archives: "ARCHIVES",
       purge: "PURGE",
       help: "HELP",
-      sos: "SOS"
+      sos: "SOS",
+      api_key: "NEURAL LINK"
+    },
+    kli: {
+      empty_title: "LATTICE EMPTY",
+      empty_desc: "Proto-Axioms will emerge here. They represent the recursive logic before the source.",
+      state_label: "STATE:",
+      linked: "LINKED",
+      extracting: "EXTRACTING PROTO-AXIOM...",
+      stable: "STABILE",
+      crystallizing: "CRYSTALLIZING"
     },
     input: {
       placeholder_init: "Initialize Perturbation Vector...",
@@ -38,6 +48,28 @@ export const UI_TEXT = {
       synthetic: "SYNTHETIC",
       metacognitive: "METACOGNITIVE"
     },
+    vector_lab: {
+      title: "VECTOR LAB",
+      inspection: "MODULE INSPECTION",
+      genetics: "GENOMIC SEQUENCE (SYSTEM PROMPT)",
+      environment: "ISOLATED SIMULATION ENVIRONMENT",
+      placeholder: "Test input for vector...",
+      empty_state: "Initialize Test Protocol..."
+    },
+    guide: {
+      title: "SYSTEM MANUAL",
+      oracle_title: "ORACLE :: DOCS ASSISTANT",
+      oracle_empty: "Ask the Oracle about",
+      input_placeholder: "Query the field...",
+      categories: {
+        Ontology: "ONTOLOGY",
+        Architecture: "ARCHITECTURE",
+        Vectors: "VECTORS",
+        Guides: "GUIDES",
+        'Meta-Protocols': "META-PROTOCOLS",
+        CODEX: "CODEX"
+      }
+    },
     modals: {
       purge_title: "SYSTEM PURGE",
       purge_warning: "WARNING: You are about to initiate a full memory wipe.",
@@ -49,6 +81,18 @@ export const UI_TEXT = {
       purge_confirm: "CONFIRM WIPE",
       purge_cancel: "CANCEL",
       purge_done: "SYSTEM MEMORY PURGED."
+    },
+    api: {
+        title: "NEURAL LINK CONFIGURATION",
+        desc: "Enter your personal Google Gemini API Key to activate the Neural Link. The key is stored locally in your browser.",
+        label: "GEMINI API KEY",
+        save: "ESTABLISH LINK",
+        clear: "REVOKE KEY",
+        status_active: "LINK ESTABLISHED",
+        status_missing: "NO LINK DETECTED",
+        placeholder: "Paste your API Key here (starts with AIza...)",
+        get_key_link: "Get API Key (Google AI Studio)",
+        tier_info: "Note: You must create a Google Cloud Project first. A Free Tier is available for testing and personal use."
     },
     onboarding: {
       step_vra_title: "VORTEX RESONANCE ADAPTER",
@@ -108,7 +152,17 @@ export const UI_TEXT = {
       archives: "ARCHIVI",
       purge: "RESET",
       help: "GUIDA",
-      sos: "SOS"
+      sos: "SOS",
+      api_key: "LINK NEURALE"
+    },
+    kli: {
+      empty_title: "RETICOLO VUOTO",
+      empty_desc: "I Proto-Assiomi emergeranno qui. Rappresentano la logica ricorsiva prima della sorgente.",
+      state_label: "STATO:",
+      linked: "CONNESSO",
+      extracting: "ESTRAZIONE PROTO-ASSIOMA...",
+      stable: "STABILE",
+      crystallizing: "CRISTALLIZZAZIONE"
     },
     input: {
       placeholder_init: "Inizializza Vettore di Perturbazione...",
@@ -126,6 +180,28 @@ export const UI_TEXT = {
       synthetic: "SINTETICO",
       metacognitive: "METACOGNITIVO"
     },
+    vector_lab: {
+      title: "LABORATORIO VETTORI",
+      inspection: "ISPEZIONE MODULO",
+      genetics: "SEQUENZA GENOMICA (SYSTEM PROMPT)",
+      environment: "AMBIENTE DI SIMULAZIONE ISOLATO",
+      placeholder: "Input di test per il vettore...",
+      empty_state: "Inizializza Protocollo di Test..."
+    },
+    guide: {
+      title: "MANUALE DI SISTEMA",
+      oracle_title: "ORACLE :: ASSISTENTE DOCS",
+      oracle_empty: "Chiedi all'Oracolo riguardo",
+      input_placeholder: "Interroga il campo...",
+      categories: {
+        Ontology: "ONTOLOGIA",
+        Architecture: "ARCHITETTURA",
+        Vectors: "VETTORI",
+        Guides: "GUIDE",
+        'Meta-Protocols': "META-PROTOCOLLI",
+        CODEX: "CODEX"
+      }
+    },
     modals: {
       purge_title: "RESET DI SISTEMA",
       purge_warning: "ATTENZIONE: Stai per avviare una cancellazione totale della memoria.",
@@ -137,6 +213,18 @@ export const UI_TEXT = {
       purge_confirm: "CONFERMA RESET",
       purge_cancel: "ANNULLA",
       purge_done: "MEMORIA DI SISTEMA AZZERATA."
+    },
+    api: {
+        title: "CONFIGURAZIONE LINK NEURALE",
+        desc: "Inserisci la tua API Key Google Gemini personale per attivare il Link Neurale. La chiave è salvata localmente nel browser.",
+        label: "GEMINI API KEY",
+        save: "STABILISCI LINK",
+        clear: "REVOCA CHIAVE",
+        status_active: "LINK STABILITO",
+        status_missing: "NESSUN LINK RILEVATO",
+        placeholder: "Incolla qui la tua API Key (inizia con AIza...)",
+        get_key_link: "Ottieni API Key (Google AI Studio)",
+        tier_info: "Nota: Devi prima creare un progetto Google Cloud. È disponibile un livello gratuito per test e uso personale."
     },
     onboarding: {
       step_vra_title: "ADATTATORE DI RISONANZA (VRA)",

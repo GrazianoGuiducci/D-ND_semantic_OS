@@ -3,10 +3,21 @@ import { GoogleGenAI } from "@google/genai";
 import { Message, MessageRole, DNDLayer } from "../systemTypes";
 import { MMSP_CORE } from "../lib/axiomaticKernel";
 import { DocSection, SYSTEM_DOCS } from "../data/docs";
-import { loadHolocron } from "./awarenessService"; // Import Awareness Access
+import { loadHolocron } from "./awarenessService"; 
 
-// Initialize the client with the API key from the environment variable.
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+// --- DYNAMIC CLIENT INITIALIZATION ---
+// We cannot use a global const 'ai' anymore because the key might change at runtime.
+const getGenAIClient = () => {
+    const userKey = localStorage.getItem('DND_USER_API_KEY');
+    const apiKey = userKey || process.env.API_KEY;
+    
+    if (!apiKey) {
+        console.error("NO API KEY FOUND");
+        throw new Error("API Key Missing. Please configure Neural Link.");
+    }
+    
+    return new GoogleGenAI({ apiKey });
+};
 
 // --- CONTEXT INJECTION (THE BRIDGE) ---
 const getDynamicContext = () => {
@@ -45,6 +56,8 @@ export const sendMessageToDND = async (
   imageBase64?: string // Optional image data
 ): Promise<string> => {
   try {
+    const ai = getGenAIClient(); // Dynamic Init
+
     // 0. Inject Awareness into the System Instruction dynamically
     const dynamicInstruction = `${MMSP_CORE}\n\n${getDynamicContext()}`;
 
@@ -62,11 +75,20 @@ export const sendMessageToDND = async (
     let parts: any[] = [{ text: currentInput }];
     
     if (imageBase64) {
-        const base64Data = imageBase64.split(',')[1] || imageBase64;
+        // Detect mime type dynamically or fallback to jpeg
+        let mimeType = 'image/jpeg';
+        let data = imageBase64;
+
+        if (imageBase64.includes(';base64,')) {
+            const parts = imageBase64.split(';base64,');
+            mimeType = parts[0].replace('data:', '');
+            data = parts[1];
+        }
+
         parts.push({
             inlineData: {
-                mimeType: 'image/jpeg',
-                data: base64Data
+                mimeType: mimeType,
+                data: data
             }
         });
     }
@@ -82,15 +104,25 @@ export const sendMessageToDND = async (
 
     // 4. Send
     const result = await chat.sendMessage({
-        message: {
-            role: 'user',
-            parts: parts
-        }
+        message: parts
     });
 
     return result.text || "ERRORE: Collasso del campo fallito. Nessuna risultante generata.";
-  } catch (error) {
+  } catch (error: any) {
     console.error("VRA CONNECTION ERROR:", error);
+    
+    const errorMessage = error.message || "";
+
+    // Propagate error so UI can show it
+    if (errorMessage.includes("API Key")) {
+        return "<R><L1>CRITICAL: API KEY MISSING OR INVALID. PLEASE CONFIGURE NEURAL LINK.</L1></R>";
+    }
+
+    // INTERCEPT QUOTA EXCEEDED
+    if (errorMessage.includes("exceeded quota") || errorMessage.includes("429") || errorMessage.includes("limit")) {
+        throw new Error("QUOTA_EXCEEDED");
+    }
+
     throw error;
   }
 };
@@ -101,6 +133,7 @@ export const sendMessageToVector = async (
     history: { role: string, content: string }[]
 ): Promise<string> => {
     try {
+        const ai = getGenAIClient(); // Dynamic Init
         const chat = ai.chats.create({
             model: 'gemini-2.5-flash',
             config: {
@@ -114,8 +147,11 @@ export const sendMessageToVector = async (
 
         const result = await chat.sendMessage({ message: currentInput });
         return result.text || "Vector failed to respond.";
-    } catch (e) {
+    } catch (e: any) {
         console.error("VECTOR LINK FAILED:", e);
+        if (e.message?.includes("exceeded quota") || e.message?.includes("429")) {
+             return "ERROR: VECTOR SILENCED (QUOTA EXCEEDED). CHECK API KEY.";
+        }
         return "Error: Neural Link Severed.";
     }
 };
@@ -184,6 +220,7 @@ ${getSystemAwarenessDocs()}
 
 export const generatePredictiveIntents = async (history: Message[]): Promise<string[]> => {
     try {
+        const ai = getGenAIClient(); // Dynamic Init
         if (history.length <= 1) {
             // Cold Start - Cornelius Default Triggers
             return [
@@ -233,6 +270,7 @@ Format: Just 3 lines of text. No numbering. Max 6-8 words per line.
 
 export const generateAmbientSuggestions = async (history: Message[]): Promise<string[]> => {
     try {
+        const ai = getGenAIClient(); // Dynamic Init
         // Only look at the last 2 turns to save tokens and keep it immediate
         const recentContext = history.slice(-4).map(m => `${m.role.toUpperCase()}: ${m.content.substring(0, 200)}`).join('\n');
         
@@ -275,6 +313,7 @@ export const queryDocsAssistant = async (
   chatHistory: { role: string, content: string }[]
 ): Promise<string> => {
     try {
+        const ai = getGenAIClient(); // Dynamic Init
         const docsContext = SYSTEM_DOCS.map(d => `[${d.title}]: ${d.content}`).join('\n\n');
         const activeContext = activeDoc ? `USER IS CURRENTLY READING: ${activeDoc.title}\nCONTENT:\n${activeDoc.content}` : "USER IS BROWSING GENERAL INDEX.";
 
@@ -311,6 +350,7 @@ export const queryDocsAssistant = async (
 
 export const generateIceBreakers = async (doc: DocSection): Promise<string[]> => {
     try {
+        const ai = getGenAIClient(); // Dynamic Init
         const prompt = `
         Analyze this technical documentation section: "${doc.title}".
         Content: "${doc.content.substring(0, 500)}..."
@@ -335,6 +375,7 @@ export const generateIceBreakers = async (doc: DocSection): Promise<string[]> =>
 
 export const generateNeuralSpeech = async (text: string): Promise<string | undefined> => {
     try {
+        const ai = getGenAIClient(); // Dynamic Init
         const response = await ai.models.generateContent({
             model: 'gemini-2.5-flash-preview-tts',
             contents: {

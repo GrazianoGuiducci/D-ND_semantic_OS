@@ -7,6 +7,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { playSFX, speak, stopSpeech } from '../services/audioService';
+import { UI_TEXT } from '../data/locales';
 
 interface HolographicConsoleProps {
   messages: Message[];
@@ -19,6 +20,7 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollRequestRef = useRef<number | null>(null);
   const isAutoScrollEnabled = useRef(true);
+  const t = UI_TEXT[lang];
 
   // Check if user has scrolled away from bottom
   const handleScroll = () => {
@@ -63,10 +65,10 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
       <div className="h-10 border-b border-slate-700 flex items-center justify-between px-4 bg-slate-950 z-10 shrink-0">
         <div className="flex items-center gap-2">
           <Terminal className="w-4 h-4 text-neon-cyan" />
-          <span className="text-xs font-mono text-white font-bold tracking-wide">COCKPIT_V3 :: MAIN_FEED</span>
+          <span className="text-xs font-mono text-white font-bold tracking-wide">{t.titles.cockpit}</span>
         </div>
         <div className="text-[10px] font-mono text-emerald-400 font-bold">
-          SECURE_CONN_ESTABLISHED
+          {t.status.secure}
         </div>
       </div>
 
@@ -93,7 +95,7 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
             </div>
 
             {/* Content Bubble */}
-            <div className={`flex flex-col max-w-[90%] md:max-w-[85%] ${msg.role === MessageRole.User ? 'items-end' : 'items-start'}`}>
+            <div className={`flex flex-col max-w-[90%] md:max-w-[85%] min-w-0 ${msg.role === MessageRole.User ? 'items-end' : 'items-start'}`}>
               
               {/* IMAGE ATTACHMENT DISPLAY */}
               {msg.attachment && (
@@ -108,7 +110,7 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
 
               {msg.role === MessageRole.User ? (
                 // User Message
-                <div className="bg-slate-800 border border-slate-600 rounded-xl p-4 text-sm text-white font-sans font-medium shadow-xl tracking-wide leading-relaxed break-words break-all whitespace-pre-wrap">
+                <div className="bg-slate-800 border border-slate-600 rounded-xl p-4 text-sm text-white font-sans font-medium shadow-xl tracking-wide leading-relaxed break-words break-all whitespace-pre-wrap overflow-anywhere" style={{ overflowWrap: 'anywhere' }}>
                   {msg.content}
                 </div>
               ) : (
@@ -117,20 +119,29 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
                   
                   {/* If layers exist, render structured output */}
                   {msg.layers && msg.layers.length > 0 ? (
-                     msg.layers.map((layer, idx) => (
-                      <LayerBlock 
-                        key={`${msg.id}-${layer.id}`} 
-                        layer={layer} 
-                        index={idx} 
-                        isLastMessage={index === messages.length - 1}
-                        onSpeakingStateChange={onSpeakingStateChange}
-                        onContentUpdate={() => scrollToBottom(true)} // Pass TRUE for instant scroll during typing
-                        lang={lang}
-                      />
-                    ))
+                     msg.layers.map((layer, idx) => {
+                      // DYNAMIC TRANSLATION FOR INIT MESSAGE
+                      let renderedContent = layer.content;
+                      if (msg.id === 'init-1') {
+                          if (layer.type === 'direct') renderedContent = t.status.system_ready;
+                          if (layer.type === 'structural') renderedContent = t.status.kernel_info;
+                      }
+
+                      return (
+                        <LayerBlock 
+                          key={`${msg.id}-${layer.id}`} 
+                          layer={{...layer, content: renderedContent}} 
+                          index={idx} 
+                          isLastMessage={index === messages.length - 1}
+                          onSpeakingStateChange={onSpeakingStateChange}
+                          onContentUpdate={() => scrollToBottom(true)} // Pass TRUE for instant scroll during typing
+                          lang={lang}
+                        />
+                      );
+                    })
                   ) : (
                     // Fallback or Raw content
-                    <div className="bg-slate-900 border border-slate-700 rounded-lg p-5 text-slate-100 font-mono text-sm leading-relaxed shadow-lg break-words break-all whitespace-pre-wrap">
+                    <div className="bg-slate-900 border border-slate-700 rounded-lg p-5 text-slate-100 font-mono text-sm leading-relaxed shadow-lg break-words break-all whitespace-pre-wrap overflow-anywhere" style={{ overflowWrap: 'anywhere' }}>
                        {msg.content}
                     </div>
                   )}
@@ -351,7 +362,7 @@ const LayerBlock: React.FC<{
           >
              <ReactMarkdown
                 remarkPlugins={[remarkMath]}
-                rehypePlugins={[rehypeKatex]}
+                rehypePlugins={[[rehypeKatex, { strict: 'ignore', throwOnError: false }]]}
                 components={{
                     // Custom Code Block Renderer for Special Effects
                     code({node, className, children, ...props}) {

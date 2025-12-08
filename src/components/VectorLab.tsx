@@ -3,14 +3,16 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Microscope, Send, Terminal, Zap, Code } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
-import { ExpertVector } from '../systemTypes';
+import { ExpertVector, Language } from '../systemTypes';
 import { sendMessageToVector } from '../services/vraService';
 import { playSFX } from '../services/audioService';
+import { UI_TEXT } from '../data/locales';
 
 interface VectorLabProps {
   isOpen: boolean;
   onClose: () => void;
   vector: ExpertVector | null;
+  lang: Language;
 }
 
 interface LabMessage {
@@ -18,11 +20,13 @@ interface LabMessage {
     content: string;
 }
 
-const VectorLab: React.FC<VectorLabProps> = ({ isOpen, onClose, vector }) => {
+const VectorLab: React.FC<VectorLabProps> = ({ isOpen, onClose, vector, lang }) => {
   const [chatHistory, setChatHistory] = useState<LabMessage[]>([]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const t = UI_TEXT[lang].vector_lab;
 
   // Reset chat when vector changes
   useEffect(() => {
@@ -76,8 +80,8 @@ const VectorLab: React.FC<VectorLabProps> = ({ isOpen, onClose, vector }) => {
                     <Microscope size={24} className={textColor} />
                 </div>
                 <div>
-                    <h2 className={`font-mono font-bold text-xl tracking-widest ${textColor}`}>VECTOR LAB :: {vector.name}</h2>
-                    <span className="text-xs font-mono text-slate-400 uppercase">{vector.category} MODULE INSPECTION</span>
+                    <h2 className={`font-mono font-bold text-xl tracking-widest ${textColor}`}>{t.title} :: {vector.name}</h2>
+                    <span className="text-xs font-mono text-slate-400 uppercase">{vector.category} {t.inspection}</span>
                 </div>
             </div>
             <button onClick={onClose} className="p-2 hover:bg-slate-800 rounded-full text-slate-400 hover:text-white transition-colors">
@@ -92,7 +96,7 @@ const VectorLab: React.FC<VectorLabProps> = ({ isOpen, onClose, vector }) => {
             <div className="w-1/2 border-r border-slate-800 flex flex-col bg-slate-950/50 hidden md:flex">
                 <div className="p-4 border-b border-slate-800 bg-slate-900/30 flex items-center gap-2">
                     <Code size={16} className="text-slate-500" />
-                    <span className="text-xs font-mono font-bold text-slate-400">GENOMIC SEQUENCE (SYSTEM PROMPT)</span>
+                    <span className="text-xs font-mono font-bold text-slate-400">{t.genetics}</span>
                 </div>
                 <div className="flex-1 overflow-y-auto p-6 font-mono text-xs leading-relaxed text-slate-300 whitespace-pre-wrap selection:bg-white/20">
                     {vector.systemPrompt}
@@ -103,14 +107,14 @@ const VectorLab: React.FC<VectorLabProps> = ({ isOpen, onClose, vector }) => {
             <div className="flex-1 flex flex-col bg-slate-900/20">
                 <div className="p-4 border-b border-slate-800 bg-slate-900/30 flex items-center gap-2">
                     <Terminal size={16} className="text-slate-500" />
-                    <span className="text-xs font-mono font-bold text-slate-400">ISOLATED SIMULATION ENVIRONMENT</span>
+                    <span className="text-xs font-mono font-bold text-slate-400">{t.environment}</span>
                 </div>
 
                 <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-6">
                     {chatHistory.length === 0 && (
                         <div className="h-full flex flex-col items-center justify-center text-center opacity-40">
                             <Zap size={48} className={textColor + " mb-4"} />
-                            <p className="text-sm font-mono text-slate-400">Initialize Test Protocol for {vector.name}...</p>
+                            <p className="text-sm font-mono text-slate-400">{t.empty_state.replace('...', ` ${vector.name}...`)}</p>
                         </div>
                     )}
                     
@@ -148,7 +152,7 @@ const VectorLab: React.FC<VectorLabProps> = ({ isOpen, onClose, vector }) => {
                             type="text"
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
-                            placeholder={`Test input for ${vector.name}...`}
+                            placeholder={t.placeholder}
                             className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-sm text-slate-200 focus:outline-none focus:border-white/50 placeholder:text-slate-600 font-mono"
                         />
                         <button 

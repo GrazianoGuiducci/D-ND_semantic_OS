@@ -1,3 +1,4 @@
+
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 // STRICT RELATIVE IMPORTS
 import { Message, MessageRole, VRAState, ExpertVector, KLIItem, Language, Holocron } from './systemTypes';
@@ -17,7 +18,8 @@ import QuantumField from './components/QuantumField';
 import SystemOnboarding from './components/SystemOnboarding';
 import VectorLab from './components/VectorLab';
 import EmergencyBeacon from './components/EmergencyBeacon';
-import { Cpu, Menu, Database, X, BookOpen, Trash2, ShieldAlert, Power, HelpCircle, Globe, Volume2, VolumeX, Lock, LifeBuoy } from 'lucide-react';
+import ApiKeyModal from './components/ApiKeyModal';
+import { Cpu, Menu, Database, X, BookOpen, Trash2, ShieldAlert, Power, HelpCircle, Globe, Volume2, VolumeX, Lock, LifeBuoy, Key } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { UI_TEXT } from './data/locales';
 
@@ -96,6 +98,7 @@ const Main: React.FC = () => {
   const [showPurgeModal, setShowPurgeModal] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showEmergency, setShowEmergency] = useState(false);
+  const [showApiKeyModal, setShowApiKeyModal] = useState(false);
   
   // --- SECURITY PIN STATE ---
   const [purgePin, setPurgePin] = useState("");
@@ -362,8 +365,24 @@ const Main: React.FC = () => {
 
         }, 800); 
 
-      } catch (error) {
+      } catch (error: any) {
         setVraState(VRAState.Idle);
+        
+        // INTERCEPT QUOTA ERROR
+        if (error.message === "QUOTA_EXCEEDED" || error.message?.includes("exceeded quota")) {
+            playSFX('error');
+            setShowApiKeyModal(true); // Auto-open modal
+            
+            const warningMsg: Message = {
+                id: Date.now().toString(),
+                role: MessageRole.System,
+                content: "⚠️ SYSTEM ALERT: KERNEL ENERGY DEPLETED (QUOTA EXCEEDED).\nInitiating Emergency Protocol: Please insert personal API Key to resume operations.",
+                timestamp: Date.now()
+            };
+            setMessages(prev => [...prev, warningMsg]);
+            return;
+        }
+
         const errorMsg: Message = {
             id: Date.now().toString(),
             role: MessageRole.System,
@@ -566,11 +585,14 @@ const Main: React.FC = () => {
                     {kliItems.length > 0 && <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-neon-emerald rounded-full border-2 border-slate-900 animate-pulse" />}
               </button>
               <div className="hidden md:flex gap-2">
+                  <button onClick={() => setShowApiKeyModal(true)} className="w-8 h-8 flex items-center justify-center bg-slate-900/50 border border-slate-600 hover:border-neon-cyan hover:text-neon-cyan rounded-lg text-slate-400 transition-all" title="API Key">
+                      <Key size={14} />
+                  </button>
+                  <div className="w-[1px] h-6 bg-slate-700 mx-1"></div>
                   <button onClick={() => setShowEmergency(true)} className="flex items-center gap-1 px-2 py-1.5 bg-amber-950/30 border border-amber-600/50 rounded-lg text-xs font-mono text-amber-500 hover:text-white hover:bg-amber-900/50 transition-all shadow-[0_0_10px_rgba(245,158,11,0.1)]">
                       <LifeBuoy size={14} />
                       <span className="font-bold">{t.titles.sos}</span>
                   </button>
-                  <div className="w-[1px] h-6 bg-slate-700 mx-1"></div>
                   <button onClick={handleToggleMute} className={`w-8 h-8 flex items-center justify-center bg-slate-900/50 border rounded-lg transition-all ${isMuted ? 'border-slate-600 text-slate-500' : 'border-emerald-500 text-emerald-400'}`}>
                       {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
                   </button>
@@ -589,7 +611,7 @@ const Main: React.FC = () => {
            </div>
         </div>
 
-        <div id="tour-console" className="flex-1 flex overflow-hidden relative">
+        <div id="tour-console" className="flex-1 flex overflow-hidden relative min-h-0">
             <HolographicConsole 
                 messages={messages} 
                 vraState={vraState} 
@@ -650,8 +672,18 @@ const Main: React.FC = () => {
                   isOpen={showEmergency} 
                   onClose={() => setShowEmergency(false)} 
                   vraState={vraState} 
-                  lang={lang}
+                  lang={lang} 
                   onAction={handleEmergencyAction}
+              />
+          )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+          {showApiKeyModal && (
+              <ApiKeyModal 
+                  isOpen={showApiKeyModal} 
+                  onClose={() => setShowApiKeyModal(false)} 
+                  lang={lang}
               />
           )}
       </AnimatePresence>
@@ -703,10 +735,10 @@ const Main: React.FC = () => {
       </AnimatePresence>
 
       <AnimatePresence>
-        {isGuideOpen && <Guide isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} initialDocId={activeDocId} />}
+        {isGuideOpen && <Guide isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} initialDocId={activeDocId} lang={lang} />}
       </AnimatePresence>
       <AnimatePresence>
-        {isLabOpen && <VectorLab isOpen={isLabOpen} onClose={() => setIsLabOpen(false)} vector={labVector} />}
+        {isLabOpen && <VectorLab isOpen={isLabOpen} onClose={() => setIsLabOpen(false)} vector={labVector} lang={lang} />}
       </AnimatePresence>
       <AnimatePresence>
           {showOnboarding && (
