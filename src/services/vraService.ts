@@ -1,3 +1,4 @@
+
 import { GoogleGenAI } from "@google/genai";
 import { Message, MessageRole, DNDLayer, GroundingSource } from "../systemTypes";
 import { MMSP_CORE } from "../lib/axiomaticKernel";
@@ -45,9 +46,11 @@ You have access to Google Search. Use it when the user asks for real-time inform
 // --- RESPONSE PARSERS ---
 
 export const parseGroundingMetadata = (candidate: any): GroundingSource[] => {
-    if (!candidate?.groundingMetadata?.groundingChunks) return [];
+    // Check deep nested structure for grounding metadata
+    const chunks = candidate?.groundingMetadata?.groundingChunks;
+    if (!chunks || !Array.isArray(chunks)) return [];
     
-    return candidate.groundingMetadata.groundingChunks
+    return chunks
         .filter((chunk: any) => chunk.web?.uri && chunk.web?.title)
         .map((chunk: any) => ({
             uri: chunk.web.uri,
@@ -112,9 +115,9 @@ export const sendMessageToDND = async (
         let mimeType = 'image/jpeg';
         let data = imageBase64;
         if (imageBase64.includes(';base64,')) {
-            const parts = imageBase64.split(';base64,');
-            mimeType = parts[0].replace('data:', '');
-            data = parts[1];
+            const split = imageBase64.split(';base64,');
+            mimeType = split[0].replace('data:', '');
+            data = split[1];
         }
         parts.push({ inlineData: { mimeType, data } });
     }
@@ -129,17 +132,21 @@ export const sendMessageToDND = async (
       history: historyMessages
     });
 
+    // Send message with correct structure: { message: ... }
     const result = await chat.sendMessage({ message: parts });
     
     const text = result.text || "ERRORE: Collasso del campo fallito.";
+    
+    // Extract grounding from the first candidate
     const grounding = parseGroundingMetadata(result.candidates?.[0]);
 
     return { text, grounding };
 
   } catch (error: any) {
     console.error("VRA CONNECTION ERROR:", error);
-    const errorMessage = error.message || "";
-    if (errorMessage.includes("exceeded quota") || errorMessage.includes("429")) {
+    // Standardize error handling for Quota Exceeded
+    const errorMessage = error.message || error.toString();
+    if (errorMessage.includes("exceeded quota") || errorMessage.includes("429") || errorMessage.includes("Resource has been exhausted")) {
         throw new Error("QUOTA_EXCEEDED");
     }
     throw error;
@@ -165,8 +172,6 @@ export const triggerDreamCycle = async (history: Message[]): Promise<{ text: str
         const ai = getGenAIClient();
         const dynamicInstruction = `${MMSP_CORE}\n\n${getDynamicContext()}`;
         
-        // We do not pass history to startChat to save context, we summarize it in the prompt
-        // Or we pass it if we want full continuity. Let's pass it.
         const historyMessages = history
             .filter(m => m.role !== MessageRole.System)
             .map(m => ({
@@ -187,13 +192,17 @@ export const triggerDreamCycle = async (history: Message[]): Promise<{ text: str
         const text = result.text || "Dream sequence failed.";
         return { text, grounding: [] };
 
-    } catch (error) {
+    } catch (error: any) {
         console.error("DREAM FAILED:", error);
+        const errorMessage = error.message || error.toString();
+        if (errorMessage.includes("exceeded quota") || errorMessage.includes("429")) {
+            throw new Error("QUOTA_EXCEEDED");
+        }
         throw error;
     }
 };
 
-// --- VECTOR LAB & OTHER SERVICES REMAIN THE SAME ---
+// --- VECTOR LAB & OTHER SERVICES ---
 export const sendMessageToVector = async (
     currentInput: string,
     vectorPrompt: string,
@@ -212,13 +221,15 @@ export const sendMessageToVector = async (
         const result = await chat.sendMessage({ message: currentInput });
         return result.text || "Vector failed to respond.";
     } catch (e: any) {
-        if (e.message?.includes("exceeded quota")) return "ERROR: VECTOR SILENCED (QUOTA EXCEEDED).";
+        const errorMessage = e.message || e.toString();
+        if (errorMessage.includes("exceeded quota") || errorMessage.includes("429")) {
+            return "ERROR: VECTOR SILENCED (QUOTA EXCEEDED).";
+        }
         return "Error: Neural Link Severed.";
     }
 };
 
 export const generatePredictiveIntents = async (history: Message[]): Promise<string[]> => {
-    // ... (Existing Implementation) ...
     try {
         const ai = getGenAIClient();
         if (history.length <= 1) return ["Genera Matrice Progettuale (MPG)", "Avvia Scansione Profonda (YSN)", "Definisci DNA Simbolico"];
@@ -233,7 +244,6 @@ export const generatePredictiveIntents = async (history: Message[]): Promise<str
 };
 
 export const generateAmbientSuggestions = async (history: Message[]): Promise<string[]> => {
-    // ... (Existing Implementation) ...
     try {
         const ai = getGenAIClient();
         const recentContext = history.slice(-4).map(m => `${m.role.toUpperCase()}: ${m.content.substring(0, 200)}`).join('\n');
@@ -247,13 +257,12 @@ export const generateAmbientSuggestions = async (history: Message[]): Promise<st
 };
 
 export const queryDocsAssistant = async (query: string, activeDoc: DocSection | null, chatHistory: any[]): Promise<string> => {
-    // ... (Existing Implementation) ...
     try {
         const ai = getGenAIClient();
         const docsContext = SYSTEM_DOCS.map(d => `[${d.title}]: ${d.content}`).join('\n\n');
         const activeContext = activeDoc ? `READING: ${activeDoc.title}\n${activeDoc.content}` : "BROWSING INDEX.";
         const chat = ai.chats.create({
-            model: 'gemini-2.0-flash',
+            model: 'gemini-2.5-flash',
             history: chatHistory.map(m => ({ role: m.role, parts: [{ text: m.content }] }))
         });
         const result = await chat.sendMessage({ message: `You are The Oracle... Context:\n${docsContext}\nActive:\n${activeContext}\nQuery: ${query}` });
@@ -262,11 +271,10 @@ export const queryDocsAssistant = async (query: string, activeDoc: DocSection | 
 };
 
 export const generateIceBreakers = async (doc: DocSection): Promise<string[]> => {
-    // ... (Existing Implementation) ...
     try {
         const ai = getGenAIClient();
         const result = await ai.models.generateContent({
-            model: "gemini-2.0-flash",
+            model: "gemini-2.5-flash",
             contents: `Analyze doc "${doc.title}"... Generate 3 questions.`
         });
         const text = result.text;
@@ -275,7 +283,6 @@ export const generateIceBreakers = async (doc: DocSection): Promise<string[]> =>
 };
 
 export const generateNeuralSpeech = async (text: string): Promise<string | undefined> => {
-    // ... (Existing Implementation) ...
     try {
         const ai = getGenAIClient();
         const response = await ai.models.generateContent({
