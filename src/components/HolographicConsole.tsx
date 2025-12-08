@@ -2,7 +2,7 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { Message, MessageRole, VRAState, DNDLayer, Language } from '../systemTypes';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Terminal, Layers, Box, User, Cpu, Image as ImageIcon, Volume2, Square, Sparkles, Activity } from 'lucide-react';
+import { Terminal, Layers, Box, User, Cpu, Image as ImageIcon, Volume2, Square, Sparkles, Activity, Globe } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
@@ -22,23 +22,19 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
   const isAutoScrollEnabled = useRef(true);
   const t = UI_TEXT[lang];
 
-  // Check if user has scrolled away from bottom
   const handleScroll = () => {
       if (!scrollRef.current) return;
       const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
       const distanceToBottom = scrollHeight - scrollTop - clientHeight;
-      // If user is within 100px of bottom, enable stickiness. Otherwise disable it.
       isAutoScrollEnabled.current = distanceToBottom < 100;
   };
 
-  // Robust Scroll Function
   const scrollToBottom = useCallback((instant = false) => {
     if (scrollRequestRef.current) return;
 
     scrollRequestRef.current = requestAnimationFrame(() => {
         if (scrollRef.current) {
             const { scrollHeight, clientHeight } = scrollRef.current;
-            // Only scroll if enabled OR if it's a new message (instant=false usually means new msg event)
             if (isAutoScrollEnabled.current || !instant) {
                 scrollRef.current.scrollTo({
                     top: scrollHeight - clientHeight,
@@ -50,18 +46,15 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
     });
   }, []);
 
-  // Force scroll on new message (Smooth)
   useEffect(() => {
-    isAutoScrollEnabled.current = true; // Always snap to bottom on new message start
+    isAutoScrollEnabled.current = true; 
     scrollToBottom(false);
   }, [messages.length, vraState, scrollToBottom]);
 
   return (
     <div className="flex-1 relative flex flex-col overflow-hidden bg-slate-950/95 backdrop-blur-md">
-      {/* Scanlines Effect */}
       <div className="absolute inset-0 pointer-events-none bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] z-[1] bg-[length:100%_2px,3px_100%] opacity-10"></div>
 
-      {/* Header */}
       <div className="h-10 border-b border-slate-700 flex items-center justify-between px-4 bg-slate-950 z-10 shrink-0">
         <div className="flex items-center gap-2">
           <Terminal className="w-4 h-4 text-neon-cyan" />
@@ -72,11 +65,10 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
         </div>
       </div>
 
-      {/* Messages Area */}
       <div 
         ref={scrollRef} 
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto p-6 space-y-8 z-10 scroll-smooth pb-32" // Added pb-32 for visual breathing room at bottom
+        className="flex-1 overflow-y-auto p-6 space-y-8 z-10 scroll-smooth pb-32" 
       >
         {messages.map((msg, index) => (
           <motion.div 
@@ -85,7 +77,6 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
             animate={{ opacity: 1, y: 0 }}
             className={`flex gap-4 ${msg.role === MessageRole.User ? 'flex-row-reverse' : ''}`}
           >
-            {/* Avatar / Icon */}
             <div className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 mt-1 ${
               msg.role === MessageRole.User 
                 ? 'border-slate-500 bg-slate-800 text-white shadow-lg' 
@@ -94,10 +85,8 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
               {msg.role === MessageRole.User ? <User size={18} /> : <Cpu size={18} />}
             </div>
 
-            {/* Content Bubble */}
             <div className={`flex flex-col max-w-[90%] md:max-w-[85%] min-w-0 ${msg.role === MessageRole.User ? 'items-end' : 'items-start'}`}>
               
-              {/* IMAGE ATTACHMENT DISPLAY */}
               {msg.attachment && (
                   <div className={`mb-2 p-1.5 rounded-lg border border-slate-600 bg-slate-900 shadow-xl overflow-hidden ${msg.role === MessageRole.User ? 'ml-auto' : ''}`}>
                       <img src={msg.attachment.data} alt="Visual Data" className="max-w-[250px] max-h-[250px] rounded-md object-cover" />
@@ -109,18 +98,13 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
               )}
 
               {msg.role === MessageRole.User ? (
-                // User Message
                 <div className="bg-slate-800 border border-slate-600 rounded-xl p-4 text-sm text-white font-sans font-medium shadow-xl tracking-wide leading-relaxed break-words break-all whitespace-pre-wrap overflow-anywhere" style={{ overflowWrap: 'anywhere' }}>
                   {msg.content}
                 </div>
               ) : (
-                // System/Assistant Message (D-ND Output)
                 <div className="w-full space-y-4">
-                  
-                  {/* If layers exist, render structured output */}
                   {msg.layers && msg.layers.length > 0 ? (
                      msg.layers.map((layer, idx) => {
-                      // DYNAMIC TRANSLATION FOR INIT MESSAGE
                       let renderedContent = layer.content;
                       if (msg.id === 'init-1') {
                           if (layer.type === 'direct') renderedContent = t.status.system_ready;
@@ -134,16 +118,38 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
                           index={idx} 
                           isLastMessage={index === messages.length - 1}
                           onSpeakingStateChange={onSpeakingStateChange}
-                          onContentUpdate={() => scrollToBottom(true)} // Pass TRUE for instant scroll during typing
+                          onContentUpdate={() => scrollToBottom(true)} 
                           lang={lang}
                         />
                       );
                     })
                   ) : (
-                    // Fallback or Raw content
                     <div className="bg-slate-900 border border-slate-700 rounded-lg p-5 text-slate-100 font-mono text-sm leading-relaxed shadow-lg break-words break-all whitespace-pre-wrap overflow-anywhere" style={{ overflowWrap: 'anywhere' }}>
                        {msg.content}
                     </div>
+                  )}
+
+                  {/* WEB SEARCH GROUNDING SOURCES */}
+                  {msg.groundingSources && msg.groundingSources.length > 0 && (
+                      <div className="mt-2 p-3 bg-slate-900/50 border border-slate-800 rounded-lg">
+                          <div className="flex items-center gap-2 text-neon-cyan mb-2">
+                              <Globe size={12} />
+                              <span className="text-[10px] font-mono font-bold uppercase">Grounding Sources</span>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                              {msg.groundingSources.map((source, i) => (
+                                  <a 
+                                    key={i} 
+                                    href={source.uri} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className="text-[10px] font-mono text-slate-400 hover:text-white bg-slate-800 px-2 py-1 rounded border border-slate-700 hover:border-slate-500 transition-colors truncate max-w-[200px]"
+                                  >
+                                      {source.title}
+                                  </a>
+                              ))}
+                          </div>
+                      </div>
                   )}
 
                 </div>
@@ -157,7 +163,6 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
           </motion.div>
         ))}
 
-        {/* Loading/Processing State Indicator */}
         {vraState !== VRAState.Idle && vraState !== VRAState.Manifested && vraState !== VRAState.Input && (
           <motion.div 
             initial={{ opacity: 0 }}
@@ -178,8 +183,6 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
     </div>
   );
 };
-
-// --- CUSTOM RENDERERS FOR RICH MEDIA ---
 
 const GlitchBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <div className="relative inline-block group">
@@ -211,7 +214,6 @@ const MatrixBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     </div>
 );
 
-// Sub-component for rendering a D-ND Layer with Progressive Disclosure
 const LayerBlock: React.FC<{ 
     layer: DNDLayer, 
     index: number, 
@@ -220,7 +222,6 @@ const LayerBlock: React.FC<{
     onContentUpdate?: () => void,
     lang: Language
 }> = ({ layer, index, isLastMessage, onSpeakingStateChange, onContentUpdate, lang }) => {
-  // Only expand L1 (Direct) by default. L2 and L3 start collapsed.
   const [expanded, setExpanded] = React.useState(layer.type === 'direct');
   const [displayedContent, setDisplayedContent] = React.useState("");
   const hasSpoken = useRef(false);
@@ -228,22 +229,18 @@ const LayerBlock: React.FC<{
   
   const TYPE_SPEED = 3; 
 
-  // Automatic Speech for L1 (last message only)
   useEffect(() => {
     if (layer.type === 'direct' && isLastMessage) {
         let currentText = "";
         let currentIndex = 0;
         
-        // Trigger Speech ONLY once
         if (!hasSpoken.current) {
             hasSpoken.current = true;
             setIsReadingLayer(true);
             speak(
                 layer.content, 
                 lang, 
-                () => { 
-                    if (onSpeakingStateChange) onSpeakingStateChange(true);
-                }, 
+                () => { if (onSpeakingStateChange) onSpeakingStateChange(true); }, 
                 () => { 
                     setIsReadingLayer(false);
                     if (onSpeakingStateChange) onSpeakingStateChange(false);
@@ -255,10 +252,7 @@ const LayerBlock: React.FC<{
             if (currentIndex < layer.content.length) {
                 currentText += layer.content[currentIndex];
                 setDisplayedContent(currentText);
-                
-                // Throttle scroll triggers (every 3 chars)
                 if (onContentUpdate && currentIndex % 3 === 0) onContentUpdate(); 
-                
                 currentIndex++;
             } else {
                 clearInterval(interval);
@@ -272,9 +266,8 @@ const LayerBlock: React.FC<{
     }
   }, [layer.content, layer.type, isLastMessage, onSpeakingStateChange, lang]);
 
-  // Manual Speech Toggle
   const handleSpeakToggle = (e: React.MouseEvent) => {
-      e.stopPropagation(); // Don't collapse the accordion
+      e.stopPropagation(); 
       playSFX('click');
       
       if (isReadingLayer) {
@@ -325,9 +318,7 @@ const LayerBlock: React.FC<{
         transition={{ duration: 0.3 }}
         className={`border-l-[3px] ${style.color} ${style.bg} rounded-r-lg pl-5 pr-4 py-4 overflow-hidden shadow-sm`}
     >
-      <div 
-        className="flex items-center gap-2 w-full mb-2 select-none justify-between"
-      >
+      <div className="flex items-center gap-2 w-full mb-2 select-none justify-between">
         <button 
             onClick={() => { setExpanded(!expanded); playSFX('click'); }}
             className="flex items-center gap-2 hover:bg-white/5 p-1.5 rounded transition-colors"
@@ -341,7 +332,6 @@ const LayerBlock: React.FC<{
             </span>
         </button>
 
-        {/* TACTICAL SPEECH TOGGLE */}
         <button 
             onClick={handleSpeakToggle}
             className={`p-1.5 rounded transition-all hover:bg-white/10 ${isReadingLayer ? 'text-neon-cyan animate-pulse' : 'text-slate-500 hover:text-white'}`}
@@ -364,39 +354,22 @@ const LayerBlock: React.FC<{
                 remarkPlugins={[remarkMath]}
                 rehypePlugins={[[rehypeKatex, { strict: 'ignore', throwOnError: false }]]}
                 components={{
-                    // Custom Code Block Renderer for Special Effects
                     code({node, className, children, ...props}) {
                         const match = /language-(\w+)/.exec(className || '')
                         const lang = match ? match[1] : ''
-                        
-                        if (lang === 'glitch') {
-                            return <GlitchBlock>{children}</GlitchBlock>
-                        }
-                        if (lang === 'axiom') {
-                            return <AxiomBlock>{children}</AxiomBlock>
-                        }
-                        if (lang === 'matrix') {
-                            return <MatrixBlock>{children}</MatrixBlock>
-                        }
-
+                        if (lang === 'glitch') return <GlitchBlock>{children}</GlitchBlock>
+                        if (lang === 'axiom') return <AxiomBlock>{children}</AxiomBlock>
+                        if (lang === 'matrix') return <MatrixBlock>{children}</MatrixBlock>
                         return match ? (
                             <div className="relative group">
-                                <div className="absolute top-0 right-0 px-2 py-1 text-[9px] font-mono text-slate-500 uppercase bg-slate-900 rounded-bl border-l border-b border-slate-700">
-                                    {lang}
-                                </div>
-                                <code className={`${className} bg-slate-900 block p-4 rounded-lg border border-slate-700 my-4 text-xs font-mono overflow-x-auto`} {...props}>
-                                    {children}
-                                </code>
+                                <div className="absolute top-0 right-0 px-2 py-1 text-[9px] font-mono text-slate-500 uppercase bg-slate-900 rounded-bl border-l border-b border-slate-700">{lang}</div>
+                                <code className={`${className} bg-slate-900 block p-4 rounded-lg border border-slate-700 my-4 text-xs font-mono overflow-x-auto`} {...props}>{children}</code>
                             </div>
                         ) : (
-                            <code className="bg-slate-900 px-1.5 py-0.5 rounded text-neon-purple border border-slate-700/50 font-mono text-xs" {...props}>
-                                {children}
-                            </code>
+                            <code className="bg-slate-900 px-1.5 py-0.5 rounded text-neon-purple border border-slate-700/50 font-mono text-xs" {...props}>{children}</code>
                         )
                     },
-                    // Enhanced Quote
                     blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-neon-cyan/50 pl-4 py-1 my-4 bg-neon-cyan/5 italic text-slate-300" {...props} />,
-                    // Enhanced Links
                     a: ({node, ...props}) => <a className="text-neon-cyan hover:underline hover:text-neon-emerald transition-colors" {...props} />
                 }}
              >

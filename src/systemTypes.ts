@@ -11,7 +11,8 @@ export enum VRAState {
   ResonanceScan = 'RESONANCE_SCAN',
   Weaving = 'WEAVING_VECTORS',
   Collapsing = 'FIELD_COLLAPSE',
-  Manifested = 'MANIFESTED'
+  Manifested = 'MANIFESTED',
+  Dreaming = 'AUTONOMOUS_DREAMING'
 }
 
 export type LayerType = 'direct' | 'structural' | 'inferential';
@@ -28,12 +29,18 @@ export interface MessageAttachment {
   data: string; // Base64
 }
 
+export interface GroundingSource {
+    uri: string;
+    title: string;
+}
+
 export interface Message {
   id: string;
   role: MessageRole;
   content: string; 
   layers?: DNDLayer[]; 
-  attachment?: MessageAttachment; 
+  attachment?: MessageAttachment;
+  groundingSources?: GroundingSource[]; // For Web Search Results
   timestamp: number;
 }
 
