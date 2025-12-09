@@ -1,6 +1,6 @@
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Mic, Command, Zap, HelpCircle, Camera, Image as ImageIcon, X, Aperture, Disc, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, GitBranch, ArrowUpRight, RotateCw, Eraser, Moon } from 'lucide-react';
+import { Send, Mic, Command, Zap, HelpCircle, Camera, Image as ImageIcon, X, Aperture, Disc, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, GitBranch, ArrowUpRight, RotateCw, Eraser, Moon, BrainCircuit } from 'lucide-react';
 import { ExpertVector, Language, Message } from '../systemTypes';
 import { motion, AnimatePresence } from 'framer-motion';
 import { UI_TEXT } from '../data/locales';
@@ -11,7 +11,8 @@ interface InputMatrixProps {
   onSend: (text: string, overrideVector?: string, imageBase64?: string) => void;
   onRegenerate: () => void;
   onResetSession: () => void;
-  onDream: () => void; // NEW
+  onDream: () => void; 
+  onOpenCornelius: () => void; // NEW
   disabled: boolean;
   vectors: ExpertVector[];
   onFocus: () => void;
@@ -21,7 +22,7 @@ interface InputMatrixProps {
   history?: Message[]; 
 }
 
-const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onResetSession, onDream, disabled, vectors, onFocus, onBlur, onOpenDocs, lang, history = [] }) => {
+const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onResetSession, onDream, onOpenCornelius, disabled, vectors, onFocus, onBlur, onOpenDocs, lang, history = [] }) => {
   const [input, setInput] = useState('');
   const [selectedVectorId, setSelectedVectorId] = useState<string | null>(null);
   const [isVectorsOpen, setIsVectorsOpen] = useState(false);
@@ -49,7 +50,7 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
           const fetchPredictions = async () => {
               setLoadingPredictions(true);
               try {
-                  const intents = await generatePredictiveIntents(history);
+                  const intents = await generatePredictiveIntents(history, lang);
                   setPredictions(intents);
                   lastHistoryLengthRef.current = history.length;
               } catch (e) {
@@ -61,7 +62,7 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
           const timer = setTimeout(fetchPredictions, 300);
           return () => clearTimeout(timer);
       }
-  }, [isFocused, history, disabled]);
+  }, [isFocused, history, disabled, lang]);
 
   const handlePredictionClick = (prediction: string) => {
       playSFX('click');
@@ -189,6 +190,16 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                     <div className="flex items-center gap-2 mr-2 border-r border-slate-700 pr-2">
                         <GitBranch size={14} className="text-neon-purple animate-pulse" />
                         <span className="text-[9px] font-mono text-slate-400 uppercase tracking-wider">Neural Path</span>
+                        
+                        {/* CORNELIUS TRIGGER */}
+                        <button 
+                            type="button" 
+                            onClick={(e) => { e.stopPropagation(); onOpenCornelius(); }}
+                            className="p-1 hover:bg-slate-800 rounded text-neon-purple/50 hover:text-neon-purple transition-colors"
+                            title="Why these suggestions?"
+                        >
+                            <BrainCircuit size={12} />
+                        </button>
                     </div>
                     {loadingPredictions ? (
                         <div className="text-[10px] font-mono text-slate-500 animate-pulse px-2">CALCULATING PROBABILITIES...</div>

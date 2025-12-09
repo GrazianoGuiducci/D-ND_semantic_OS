@@ -1,6 +1,6 @@
 
 import { GoogleGenAI } from "@google/genai";
-import { Message, MessageRole, DNDLayer, GroundingSource } from "../systemTypes";
+import { Message, MessageRole, DNDLayer, GroundingSource, Language } from "../systemTypes";
 import { MMSP_CORE } from "../lib/axiomaticKernel";
 import { DocSection, SYSTEM_DOCS } from "../data/docs";
 import { loadHolocron } from "./awarenessService"; 
@@ -96,11 +96,19 @@ export const parseDNDResponse = (text: string) => {
 export const sendMessageToDND = async (
   currentInput: string,
   history: Message[],
-  imageBase64?: string
+  imageBase64?: string,
+  lang: Language = 'en'
 ): Promise<{ text: string, grounding: GroundingSource[] }> => {
   try {
     const ai = getGenAIClient();
-    const dynamicInstruction = `${MMSP_CORE}\n\n${getDynamicContext()}`;
+    
+    // INJECT LANGUAGE DIRECTIVE AT THE END (RECENCY BIAS)
+    const langInstruction = lang === 'en' 
+        ? "CRITICAL OVERRIDE: OUTPUT_LANGUAGE must be ENGLISH. Ignore previous context language." 
+        : "CRITICAL OVERRIDE: OUTPUT_LANGUAGE must be ITALIAN. Ignore previous context language.";
+
+    // Assemble dynamic instruction: Kernel + Context
+    const systemPrompt = `${MMSP_CORE}\n\n${getDynamicContext()}`;
 
     const historyMessages = history
       .filter(m => m.role !== MessageRole.System)
@@ -109,7 +117,11 @@ export const sendMessageToDND = async (
         parts: [{ text: m.content }],
       }));
 
-    let parts: any[] = [{ text: currentInput }];
+    // APPEND Language instruction to the LAST user message if possible, or as part of the System Instruction context
+    // The most robust way to force language is to append it to the current input prompt itself invisibly
+    const finalInput = `${currentInput}\n\n[SYSTEM: ${langInstruction}]`;
+
+    let parts: any[] = [{ text: finalInput }];
     
     if (imageBase64) {
         let mimeType = 'image/jpeg';
@@ -126,7 +138,7 @@ export const sendMessageToDND = async (
     const chat = ai.chats.create({
       model: 'gemini-2.5-flash', 
       config: {
-        systemInstruction: dynamicInstruction,
+        systemInstruction: systemPrompt,
         tools: [{ googleSearch: {} }], // WEB GROUNDING ENABLED
       },
       history: historyMessages
@@ -151,6 +163,29 @@ export const sendMessageToDND = async (
     }
     throw error;
   }
+};
+
+// --- CORNELIUS STRATEGY ---
+export const generateCorneliusStrategy = async (history: Message[], lang: Language = 'en'): Promise<string> => {
+    try {
+        const ai = getGenAIClient();
+        const recentContext = history.slice(-4).map(m => `${m.role.toUpperCase()}: ${m.content.substring(0, 200)}`).join('\n');
+        
+        const langPrompt = lang === 'en' ? "OUTPUT_LANGUAGE: ENGLISH" : "OUTPUT_LANGUAGE: ITALIAN";
+        
+        const result = await ai.models.generateContent({
+            model: "gemini-2.5-flash",
+            contents: `
+            Identity: CORNELIUS v2.0 (Predictive Intent Engine).
+            Context: \n${recentContext}
+            Task: Explain briefly WHY you suggested the current predictive intents. What is the genomic strategy?
+            Constraint: ${langPrompt}. Keep it under 50 words. Technical tone.
+            `
+        });
+        return result.text || "Cornelius unavailable.";
+    } catch (e) {
+        return "Neural Path connection unstable.";
+    }
 };
 
 // --- DREAM PROTOCOL (AUTONOMOUS LOOP) ---
@@ -229,18 +264,30 @@ export const sendMessageToVector = async (
     }
 };
 
-export const generatePredictiveIntents = async (history: Message[]): Promise<string[]> => {
+export const generatePredictiveIntents = async (history: Message[], lang: Language = 'en'): Promise<string[]> => {
     try {
         const ai = getGenAIClient();
-        if (history.length <= 1) return ["Genera Matrice Progettuale (MPG)", "Avvia Scansione Profonda (YSN)", "Definisci DNA Simbolico"];
+        if (history.length <= 1) {
+            return lang === 'en' 
+             ? ["Generate Project Matrix (MPG)", "Start Deep Scan (YSN)", "Define Symbolic DNA"]
+             : ["Genera Matrice Progettuale (MPG)", "Avvia Scansione Profonda (YSN)", "Definisci DNA Simbolico"];
+        }
+        
         const recentContext = history.slice(-3).map(m => `${m.role.toUpperCase()}: ${m.content.substring(0, 300)}`).join('\n');
+        
+        const langPrompt = lang === 'en' ? "OUTPUT_LANGUAGE: ENGLISH" : "OUTPUT_LANGUAGE: ITALIAN";
+        
         const result = await ai.models.generateContent({
             model: "gemini-2.5-flash",
-            contents: `**Identity:** CORNELIUS v2.0... Analyze context:\n${recentContext}\nGenerate 3 genomic triggers.`
+            contents: `**Identity:** CORNELIUS v2.0... ${langPrompt}. Analyze context:\n${recentContext}\nGenerate 3 short genomic triggers (max 5 words each).`
         });
         const text = result.text;
         return text ? text.split('\n').filter(l => l.trim().length > 0).slice(0, 3) : [];
-    } catch (e) { return ["Ricalibra Vettori", "Espandi Contesto", "Sintetizza Risultati"]; }
+    } catch (e) { 
+        return lang === 'en' 
+            ? ["Recalibrate Vectors", "Expand Context", "Synthesize Results"]
+            : ["Ricalibra Vettori", "Espandi Contesto", "Sintetizza Risultati"];
+    }
 };
 
 export const generateAmbientSuggestions = async (history: Message[]): Promise<string[]> => {

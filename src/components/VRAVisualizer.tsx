@@ -1,21 +1,26 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { VRAState } from '../systemTypes';
+import { VRAState, Language } from '../systemTypes';
+import { UI_TEXT } from '../data/locales';
 
 interface VRAVisualizerProps {
   state: VRAState;
   className?: string;
   isSpeaking?: boolean;
+  lang?: Language;
 }
 
-const VRAVisualizer: React.FC<VRAVisualizerProps> = ({ state, className = "w-full h-full", isSpeaking = false }) => {
+const VRAVisualizer: React.FC<VRAVisualizerProps> = ({ state, className = "w-full h-full", isSpeaking = false, lang = 'en' }) => {
   const isIdle = state === VRAState.Idle;
   const isInput = state === VRAState.Input;
   const isScanning = state === VRAState.ResonanceScan;
   const isWeaving = state === VRAState.Weaving;
   const isCollapsing = state === VRAState.Collapsing;
   const isManifested = state === VRAState.Manifested;
+
+  const t = UI_TEXT[lang].vra_states;
+  const stateLabel = t[state] || state.replace('_', ' ');
 
   // Colors based on state
   let coreColor = '#1e293b'; // Idle
@@ -100,6 +105,13 @@ const VRAVisualizer: React.FC<VRAVisualizerProps> = ({ state, className = "w-ful
       >
         <div className="absolute inset-0 bg-white opacity-20 rounded-full blur-sm" />
       </motion.div>
+
+      {/* Optional In-Component Label (Usually handled by parent, but good as fallback) */}
+      {/* 
+      <div className="absolute -bottom-6 w-full text-center whitespace-nowrap">
+        <span className="text-[9px] uppercase tracking-widest font-mono text-slate-500">{stateLabel}</span>
+      </div> 
+      */}
     </div>
   );
 };

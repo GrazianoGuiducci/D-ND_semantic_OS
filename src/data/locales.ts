@@ -23,6 +23,15 @@ export const UI_TEXT = {
       sos: "SOS",
       api_key: "NEURAL LINK"
     },
+    vra_states: {
+      IDLE: "IDLE",
+      HUMAN_INPUT: "DETECTING INPUT",
+      RESONANCE_SCAN: "RESONANCE SCAN",
+      WEAVING_VECTORS: "WEAVING VECTORS",
+      FIELD_COLLAPSE: "FIELD COLLAPSE",
+      MANIFESTED: "MANIFESTED",
+      AUTONOMOUS_DREAMING: "DREAM CYCLE"
+    },
     kli: {
       empty_title: "LATTICE EMPTY",
       empty_desc: "Proto-Axioms will emerge here. They represent the recursive logic before the source.",
@@ -94,6 +103,13 @@ export const UI_TEXT = {
         get_key_link: "Get API Key (Google AI Studio)",
         tier_info: "Note: You must create a Google Cloud Project first. A Free Tier is available for testing and personal use."
     },
+    cornelius: {
+        title: "CORNELIUS STRATEGY",
+        subtitle: "GENOMIC TRIGGER ANALYSIS",
+        query: "STRATEGIC RATIONALE",
+        analyzing: "DECODING NEURAL PATH...",
+        close: "CLOSE INTERFACE"
+    },
     onboarding: {
       step_vra_title: "VORTEX RESONANCE ADAPTER",
       step_vra_desc: "The Heart of the System. This visualizer displays the metabolic state of the AI (Idle, Thinking, Weaving). It pulses with your intent.",
@@ -154,6 +170,15 @@ export const UI_TEXT = {
       help: "GUIDA",
       sos: "SOS",
       api_key: "LINK NEURALE"
+    },
+    vra_states: {
+      IDLE: "INATTIVO",
+      HUMAN_INPUT: "RILEVAMENTO INPUT",
+      RESONANCE_SCAN: "SCANSIONE RISONANZA",
+      WEAVING_VECTORS: "TESSITURA VETTORI",
+      FIELD_COLLAPSE: "COLLASSO DI CAMPO",
+      MANIFESTED: "MANIFESTATO",
+      AUTONOMOUS_DREAMING: "CICLO ONIRICO"
     },
     kli: {
       empty_title: "RETICOLO VUOTO",
@@ -225,6 +250,13 @@ export const UI_TEXT = {
         placeholder: "Incolla qui la tua API Key (inizia con AIza...)",
         get_key_link: "Ottieni API Key (Google AI Studio)",
         tier_info: "Nota: Devi prima creare un progetto Google Cloud. È disponibile un livello gratuito per test e uso personale."
+    },
+    cornelius: {
+        title: "STRATEGIA CORNELIUS",
+        subtitle: "ANALISI TRIGGER GENOMICO",
+        query: "RAZIONALE STRATEGICO",
+        analyzing: "DECODIFICA PERCORSO NEURALE...",
+        close: "CHIUDI INTERFACCIA"
     },
     onboarding: {
       step_vra_title: "ADATTATORE DI RISONANZA (VRA)",

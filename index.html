@@ -55,7 +55,7 @@
         * { box-sizing: border-box; }
         
         /* SCROLLBARS */
-        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #020617; }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
         ::-webkit-scrollbar-thumb:hover { background: #475569; }
@@ -75,6 +75,13 @@
             62% { transform: translate(0,0) skew(5deg); }
         }
         .animate-glitch { animation: glitch 1s linear infinite; }
+        
+        /* QUIRKS MODE RESILIENCE */
+        .katex-display { margin: 1em 0; overflow-x: auto; overflow-y: hidden; }
+        pre, code { font-variant-ligatures: none; }
+        
+        /* CUSTOM ELEMENT STYLING FOR REHYPE-RAW */
+        axiom { display: block; border-left: 2px solid #a78bfa; background: rgba(167, 139, 250, 0.05); padding: 1rem; margin: 1rem 0; color: #e2e8f0; font-family: monospace; }
     </style>
     <script type="importmap">
     {
@@ -82,6 +89,7 @@
             "framer-motion": "https://aistudiocdn.com/framer-motion@^12.23.25",
             "react-markdown": "https://aistudiocdn.com/react-markdown@^10.1.0",
             "rehype-katex": "https://aistudiocdn.com/rehype-katex@^7.0.1",
+            "rehype-raw": "https://aistudiocdn.com/rehype-raw@^7.0.0",
             "remark-math": "https://aistudiocdn.com/remark-math@^6.0.0",
             "lucide-react": "https://aistudiocdn.com/lucide-react@^0.555.0",
             "@google/genai": "https://aistudiocdn.com/@google/genai@^1.31.0",

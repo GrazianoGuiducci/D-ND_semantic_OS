@@ -223,9 +223,10 @@ export const speak = async (
     stopSpeech(); // Clear previous
     abortController = new AbortController();
 
-    // 1. Split Text into Sentences (Heuristic)
-    // Matches periods, exclamation, question marks, newlines.
-    const sentences = text.match(/[^.!?\n]+[.!?\n]+/g) || [text];
+    // 1. Split Text into Logic Chunks (Heuristic)
+    // Matches periods, exclamation, question marks, newlines, AND commas/colons for shorter bursts.
+    // This reduces the size of the first chunk to get audio playing faster (TTFB).
+    const sentences = text.match(/[^.!?\n,:]+[.!?\n,:]+/g) || [text];
     
     // 2. Load Queue
     speechQueue = sentences.map(s => s.trim()).filter(s => s.length > 0);
@@ -246,4 +247,8 @@ export const stopSpeech = () => {
         currentSource = null;
     }
     window.speechSynthesis.cancel();
+    // Suspend audio context to kill reverb instantly
+    if(audioContext && audioContext.state === 'running') {
+        audioContext.suspend();
+    }
 };

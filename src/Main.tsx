@@ -17,6 +17,7 @@ import SystemOnboarding from './components/SystemOnboarding';
 import VectorLab from './components/VectorLab';
 import EmergencyBeacon from './components/EmergencyBeacon';
 import ApiKeyModal from './components/ApiKeyModal';
+import CorneliusModal from './components/CorneliusModal';
 import { Cpu, Menu, Database, X, BookOpen, Trash2, ShieldAlert, Power, HelpCircle, Globe, Volume2, VolumeX, Lock, LifeBuoy, Key } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { UI_TEXT } from './data/locales';
@@ -82,6 +83,7 @@ const Main: React.FC = () => {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showEmergency, setShowEmergency] = useState(false);
   const [showApiKeyModal, setShowApiKeyModal] = useState(false);
+  const [showCorneliusModal, setShowCorneliusModal] = useState(false);
   const [purgePin, setPurgePin] = useState("");
   const [pinError, setPinError] = useState(false);
   const REQUIRED_PIN = "77791";
@@ -220,7 +222,7 @@ const Main: React.FC = () => {
       setTimeout(() => { setVraState(VRAState.Weaving); }, 1200);
 
       try {
-        const responseData = await sendMessageToDND(finalContent, [...currentHistory, { ...userMsg, content: finalContent }], imageBase64);
+        const responseData = await sendMessageToDND(finalContent, [...currentHistory, { ...userMsg, content: finalContent }], imageBase64, lang);
         setVraState(VRAState.Collapsing);
         if (scanningIntervalRef.current) { clearInterval(scanningIntervalRef.current); scanningIntervalRef.current = null; }
 
@@ -332,7 +334,7 @@ const Main: React.FC = () => {
               <button onClick={() => setShowMobileLeft(true)} className="md:hidden p-2 bg-slate-900/90 rounded-lg border border-slate-600 text-neon-cyan"><Menu size={18} /></button>
               <h1 className="text-lg md:text-xl font-bold font-mono tracking-tighter text-white flex items-center gap-2 drop-shadow-[0_0_5px_rgba(255,255,255,0.5)]"><Cpu className="text-neon-cyan" size={18} /> <span className="hidden sm:inline">D-ND OS</span></h1>
            </div>
-           <div id="tour-vra" className="z-10 absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 pointer-events-none"><VRAVisualizer state={vraState} className="w-14 h-14 md:w-16 md:h-16" isSpeaking={isSystemSpeaking} /></div>
+           <div id="tour-vra" className="z-10 absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 pointer-events-none"><VRAVisualizer state={vraState} className="w-14 h-14 md:w-16 md:h-16" isSpeaking={isSystemSpeaking} lang={lang} /></div>
            <div className="flex items-center gap-2 z-50">
               <button onClick={() => setShowMobileRight(true)} className="md:hidden p-2 bg-slate-900/90 rounded-lg border border-slate-600 text-neon-emerald relative"><Database size={18} />{kliItems.length > 0 && <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-neon-emerald rounded-full border-2 border-slate-900 animate-pulse" />}</button>
               <div className="hidden md:flex gap-2">
@@ -349,7 +351,7 @@ const Main: React.FC = () => {
         <div id="tour-console" className="flex-1 flex overflow-hidden relative min-h-0"><HolographicConsole messages={messages} vraState={vraState} onSpeakingStateChange={setIsSystemSpeaking} lang={lang} /></div>
         <div id="tour-input" className="flex flex-col z-50">
             <AmbientPulse history={messages} isIdle={vraState === VRAState.Idle && isSystemIdle} onSuggestionClick={(txt) => handleSendMessageHandler(txt)} lang={lang} />
-            <InputMatrix onSend={handleSendMessageHandler} onRegenerate={handleRegenerate} onResetSession={handleResetSession} onDream={handleDream} disabled={vraState !== VRAState.Idle && vraState !== VRAState.Manifested && vraState !== VRAState.Input} vectors={INITIAL_VECTORS} onFocus={() => { updateInteraction(); setVraState(VRAState.Input); }} onBlur={() => setVraState(prev => prev === VRAState.Input ? VRAState.Idle : prev)} onOpenDocs={() => handleOpenDocs('guide-01')} lang={lang} history={messages} />
+            <InputMatrix onSend={handleSendMessageHandler} onRegenerate={handleRegenerate} onResetSession={handleResetSession} onDream={handleDream} onOpenCornelius={() => setShowCorneliusModal(true)} disabled={vraState !== VRAState.Idle && vraState !== VRAState.Manifested && vraState !== VRAState.Input} vectors={INITIAL_VECTORS} onFocus={() => { updateInteraction(); setVraState(VRAState.Input); }} onBlur={() => setVraState(prev => prev === VRAState.Input ? VRAState.Idle : prev)} onOpenDocs={() => handleOpenDocs('guide-01')} lang={lang} history={messages} />
         </div>
       </div>
       <div id="tour-kli" className="hidden md:flex flex-col relative shrink-0 transition-[width] duration-100 ease-out border-l border-slate-800/50 bg-slate-950/30 backdrop-blur-sm z-20 overflow-hidden" style={{ width: isRightCollapsed ? sidebarMin : rightWidth }}>
@@ -358,6 +360,7 @@ const Main: React.FC = () => {
       </div>
       <AnimatePresence>{showEmergency && <EmergencyBeacon isOpen={showEmergency} onClose={() => setShowEmergency(false)} vraState={vraState} lang={lang} onAction={handleEmergencyAction} />}</AnimatePresence>
       <AnimatePresence>{showApiKeyModal && <ApiKeyModal isOpen={showApiKeyModal} onClose={() => setShowApiKeyModal(false)} lang={lang} />}</AnimatePresence>
+      <AnimatePresence>{showCorneliusModal && <CorneliusModal isOpen={showCorneliusModal} onClose={() => setShowCorneliusModal(false)} history={messages} lang={lang} />}</AnimatePresence>
       <AnimatePresence>{showPurgeModal && <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/90 backdrop-blur-sm"><motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} className="w-full max-w-sm bg-slate-950 border-2 border-red-600/50 rounded-xl p-6 shadow-[0_0_50px_rgba(220,38,38,0.2)] flex flex-col gap-4"><div className="flex items-center gap-3 text-red-500 border-b border-red-900/50 pb-4"><Lock size={28} /><div className="flex flex-col"><h2 className="text-xl font-mono font-bold tracking-widest">{t.modals.purge_title}</h2><span className="text-[10px] font-mono text-red-400">SECURITY CLEARANCE REQUIRED</span></div></div><div className="bg-black border border-red-900 rounded p-4 text-center font-mono text-xl tracking-[0.5em] text-red-500 h-16 flex items-center justify-center relative overflow-hidden">{purgePin.padEnd(5, '•').split('').map((char, i) => (<span key={i} className={i < purgePin.length ? "text-white" : "opacity-30"}>{i < purgePin.length ? char : '•'}</span>))}{pinError && <div className="absolute inset-0 bg-red-900/80 flex items-center justify-center text-white font-bold tracking-normal text-xs animate-pulse">ACCESS DENIED</div>}</div><div className="grid grid-cols-3 gap-2">{[1,2,3,4,5,6,7,8,9].map(num => (<button key={num} onClick={() => handlePinInput(num.toString())} className="p-3 bg-slate-900 border border-slate-700 rounded text-slate-200 hover:bg-slate-800 hover:border-red-500/50 hover:text-white transition-all font-mono font-bold text-lg active:scale-95">{num}</button>))} <button onClick={handlePinClear} className="p-3 bg-slate-900 border border-slate-700 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-all font-mono text-xs font-bold active:scale-95">CLR</button> <button onClick={() => handlePinInput("0")} className="p-3 bg-slate-900 border border-slate-700 rounded text-slate-200 hover:bg-slate-800 hover:border-red-500/50 hover:text-white transition-all font-mono font-bold text-lg active:scale-95">0</button> <button onClick={handlePurgeAttempt} className="p-3 bg-red-900/20 border border-red-600 text-red-500 hover:bg-red-600 hover:text-white transition-all font-mono font-bold text-xs flex items-center justify-center active:scale-95 rounded">ENTER</button></div><div className="pt-2 border-t border-slate-900"><button onClick={() => { setShowPurgeModal(false); setPurgePin(""); }} className="w-full py-2 rounded text-slate-500 hover:text-slate-300 font-mono text-xs transition-colors">{t.modals.purge_cancel}</button></div></motion.div></div>}</AnimatePresence>
       <AnimatePresence>{isGuideOpen && <Guide isOpen={isGuideOpen} onClose={() => setIsGuideOpen(false)} initialDocId={activeDocId} lang={lang} />}</AnimatePresence>
       <AnimatePresence>{isLabOpen && <VectorLab isOpen={isLabOpen} onClose={() => setIsLabOpen(false)} vector={labVector} lang={lang} />}</AnimatePresence>

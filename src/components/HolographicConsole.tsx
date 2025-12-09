@@ -2,11 +2,13 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { Message, MessageRole, VRAState, DNDLayer, Language } from '../systemTypes';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Terminal, Layers, Box, User, Cpu, Image as ImageIcon, Volume2, Square, Sparkles, Activity, Globe } from 'lucide-react';
+import { Terminal, Layers, Box, User, Cpu, Image as ImageIcon, Volume2, Square, Sparkles, Activity, Globe, Maximize2, Minimize2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
-import { playSFX, speak, stopSpeech } from '../services/audioService';
+import rehypeRaw from 'rehype-raw';
+import { speak, stopSpeech } from '../services/audioService';
+import { playSFX } from '../services/audioService';
 import { UI_TEXT } from '../data/locales';
 
 interface HolographicConsoleProps {
@@ -21,6 +23,9 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
   const scrollRequestRef = useRef<number | null>(null);
   const isAutoScrollEnabled = useRef(true);
   const t = UI_TEXT[lang];
+  
+  // ZEN MODE STATE
+  const [zenContent, setZenContent] = useState<{ content: string; type: 'raw' | 'markdown' } | null>(null);
 
   const handleScroll = () => {
       if (!scrollRef.current) return;
@@ -68,28 +73,28 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
       <div 
         ref={scrollRef} 
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto p-6 space-y-8 z-10 scroll-smooth pb-32" 
+        className="flex-1 overflow-y-auto p-4 md:p-6 space-y-8 z-10 scroll-smooth pb-32" 
       >
         {messages.map((msg, index) => (
           <motion.div 
             key={msg.id}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`flex gap-4 ${msg.role === MessageRole.User ? 'flex-row-reverse' : ''}`}
+            className={`flex gap-3 md:gap-4 ${msg.role === MessageRole.User ? 'flex-row-reverse' : ''}`}
           >
-            <div className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 mt-1 ${
+            <div className={`w-8 h-8 md:w-9 md:h-9 rounded-lg border flex items-center justify-center shrink-0 mt-1 ${
               msg.role === MessageRole.User 
                 ? 'border-slate-500 bg-slate-800 text-white shadow-lg' 
                 : 'border-neon-cyan/50 bg-neon-cyan/10 text-neon-cyan shadow-[0_0_15px_rgba(34,211,238,0.3)]'
             }`}>
-              {msg.role === MessageRole.User ? <User size={18} /> : <Cpu size={18} />}
+              {msg.role === MessageRole.User ? <User size={16} /> : <Cpu size={16} />}
             </div>
 
-            <div className={`flex flex-col max-w-[90%] md:max-w-[85%] min-w-0 ${msg.role === MessageRole.User ? 'items-end' : 'items-start'}`}>
+            <div className={`flex flex-col max-w-[85%] min-w-0 ${msg.role === MessageRole.User ? 'items-end' : 'items-start'}`}>
               
               {msg.attachment && (
                   <div className={`mb-2 p-1.5 rounded-lg border border-slate-600 bg-slate-900 shadow-xl overflow-hidden ${msg.role === MessageRole.User ? 'ml-auto' : ''}`}>
-                      <img src={msg.attachment.data} alt="Visual Data" className="max-w-[250px] max-h-[250px] rounded-md object-cover" />
+                      <img src={msg.attachment.data} alt="Visual Data" className="max-w-[200px] md:max-w-[250px] max-h-[250px] rounded-md object-cover" />
                       <div className="flex items-center gap-1 mt-1.5 px-1">
                           <ImageIcon size={12} className="text-neon-cyan" />
                           <span className="text-[10px] font-mono text-neon-cyan uppercase tracking-wider font-bold">Visual Data Shard</span>
@@ -98,13 +103,21 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
               )}
 
               {msg.role === MessageRole.User ? (
-                <div className="bg-slate-800 border border-slate-600 rounded-xl p-4 text-sm text-white font-sans font-medium shadow-xl tracking-wide leading-relaxed break-words break-all whitespace-pre-wrap overflow-anywhere" style={{ overflowWrap: 'anywhere' }}>
+                <div className="relative group bg-slate-800 border border-slate-600 rounded-xl p-3 md:p-4 text-sm text-white font-sans font-medium shadow-xl tracking-wide leading-relaxed break-all whitespace-pre-wrap">
                   {msg.content}
+                  <button 
+                    onClick={() => setZenContent({ content: msg.content, type: 'raw' })}
+                    className="absolute -left-8 top-2 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 text-slate-500 hover:text-white"
+                    title="Expand View"
+                  >
+                      <Maximize2 size={14} />
+                  </button>
                 </div>
               ) : (
                 <div className="w-full space-y-4">
                   {msg.layers && msg.layers.length > 0 ? (
                      msg.layers.map((layer, idx) => {
+                      // Dynamic Localization for Initial Message
                       let renderedContent = layer.content;
                       if (msg.id === 'init-1') {
                           if (layer.type === 'direct') renderedContent = t.status.system_ready;
@@ -120,12 +133,20 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
                           onSpeakingStateChange={onSpeakingStateChange}
                           onContentUpdate={() => scrollToBottom(true)} 
                           lang={lang}
+                          onExpand={(content) => setZenContent({ content, type: 'markdown' })}
                         />
                       );
                     })
                   ) : (
-                    <div className="bg-slate-900 border border-slate-700 rounded-lg p-5 text-slate-100 font-mono text-sm leading-relaxed shadow-lg break-words break-all whitespace-pre-wrap overflow-anywhere" style={{ overflowWrap: 'anywhere' }}>
+                    <div className="relative group bg-slate-900 border border-slate-700 rounded-lg p-4 md:p-5 text-slate-100 font-mono text-sm leading-relaxed shadow-lg break-all whitespace-pre-wrap">
                        {msg.content}
+                       <button 
+                        onClick={() => setZenContent({ content: msg.content, type: 'raw' })}
+                        className="absolute -right-8 top-2 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 text-slate-500 hover:text-white"
+                        title="Expand View"
+                      >
+                          <Maximize2 size={14} />
+                      </button>
                     </div>
                   )}
 
@@ -174,18 +195,74 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
              </div>
              <div className="flex items-center gap-2 h-8">
                <span className="text-sm font-mono text-neon-cyan font-bold animate-pulse uppercase tracking-widest">
-                 {vraState.replace('_', ' ')}...
+                 {(t.vra_states as any)[vraState]}...
                </span>
              </div>
           </motion.div>
         )}
       </div>
+
+      {/* ZEN MODE MODAL (FULLSCREEN VIEWER) */}
+      <AnimatePresence>
+        {zenContent && (
+            <motion.div 
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="fixed inset-0 z-[10000] bg-slate-950/95 backdrop-blur-xl flex flex-col"
+            >
+                <div className="h-16 border-b border-slate-700 flex items-center justify-between px-6 shrink-0 bg-slate-900/50">
+                    <div className="flex items-center gap-2 text-neon-cyan">
+                        <Maximize2 size={20} />
+                        <span className="font-mono font-bold tracking-widest">ZEN MODE :: EXPANDED VIEW</span>
+                    </div>
+                    <button 
+                        onClick={() => setZenContent(null)}
+                        className="p-2 hover:bg-slate-800 rounded-full text-slate-400 hover:text-white transition-colors"
+                    >
+                        <Minimize2 size={24} />
+                    </button>
+                </div>
+                <div className="flex-1 overflow-y-auto p-8 md:p-12 max-w-5xl mx-auto w-full">
+                    {zenContent.type === 'raw' ? (
+                        <div className="font-sans text-base md:text-lg text-slate-200 leading-relaxed whitespace-pre-wrap break-all">
+                            {zenContent.content}
+                        </div>
+                    ) : (
+                        <div className="prose prose-invert prose-lg max-w-none prose-pre:bg-black prose-pre:border prose-pre:border-slate-800">
+                             <ReactMarkdown
+                                remarkPlugins={[remarkMath]}
+                                rehypePlugins={[[rehypeKatex, { strict: 'ignore', throwOnError: false }], rehypeRaw]}
+                                components={{
+                                    code({node, className, children, ...props}) {
+                                        const match = /language-(\w+)/.exec(className || '')
+                                        const lang = match ? match[1] : ''
+                                        if (lang === 'glitch') return <GlitchBlock>{children}</GlitchBlock>
+                                        if (lang === 'axiom') return <AxiomBlock>{children}</AxiomBlock>
+                                        if (lang === 'matrix') return <MatrixBlock>{children}</MatrixBlock>
+                                        return match ? (
+                                            <code className={`${className} bg-black block p-6 rounded-xl border border-slate-700 my-6 text-sm font-mono overflow-x-auto`} {...props}>{children}</code>
+                                        ) : (
+                                            <code className="bg-slate-900 px-2 py-1 rounded text-neon-purple border border-slate-700 font-mono text-sm break-all" {...props}>{children}</code>
+                                        )
+                                    }
+                                }}
+                             >
+                                 {zenContent.content}
+                             </ReactMarkdown>
+                        </div>
+                    )}
+                </div>
+            </motion.div>
+        )}
+      </AnimatePresence>
+
     </div>
   );
 };
 
 const GlitchBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="relative inline-block group">
+    <div className="relative inline-block group break-words">
         <span className="relative z-10 text-neon-danger font-bold tracking-widest uppercase">{children}</span>
         <span className="absolute top-0 left-0 -z-10 w-full h-full text-neon-cyan opacity-50 animate-glitch translate-x-[1px] clip-path-inset-1">
             {children}
@@ -197,20 +274,20 @@ const GlitchBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 const AxiomBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="my-4 p-4 border-l-2 border-neon-purple bg-neon-purple/5 rounded-r-lg">
+    <div className="my-4 p-4 border-l-2 border-neon-purple bg-neon-purple/5 rounded-r-lg break-words">
         <div className="flex items-center gap-2 mb-2 text-neon-purple text-xs font-bold tracking-widest uppercase">
             <Sparkles size={12} /> Proto-Axiom
         </div>
-        <div className="text-sm font-mono text-slate-200">{children}</div>
+        <div className="text-sm font-mono text-slate-200 whitespace-pre-wrap">{children}</div>
     </div>
 );
 
 const MatrixBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="my-4 p-4 bg-black border border-slate-800 rounded-lg font-mono text-xs overflow-x-auto shadow-inner shadow-black/50">
+    <div className="my-4 p-4 bg-black border border-slate-800 rounded-lg font-mono text-xs shadow-inner shadow-black/50 max-w-full">
         <div className="flex items-center gap-2 mb-2 text-slate-500 border-b border-slate-900 pb-1">
             <Activity size={10} /> SENSORY MATRIX
         </div>
-        <pre className="text-neon-emerald leading-tight">{children}</pre>
+        <pre className="text-neon-emerald leading-tight whitespace-pre overflow-x-auto">{children}</pre>
     </div>
 );
 
@@ -220,11 +297,12 @@ const LayerBlock: React.FC<{
     isLastMessage: boolean, 
     onSpeakingStateChange?: (s: boolean) => void,
     onContentUpdate?: () => void,
-    lang: Language
-}> = ({ layer, index, isLastMessage, onSpeakingStateChange, onContentUpdate, lang }) => {
+    lang: Language,
+    onExpand: (content: string) => void
+}> = ({ layer, index, isLastMessage, onSpeakingStateChange, onContentUpdate, lang, onExpand }) => {
   const [expanded, setExpanded] = React.useState(layer.type === 'direct');
   const [displayedContent, setDisplayedContent] = React.useState("");
-  const hasSpoken = useRef(false);
+  const lastSpokenContent = useRef<string | null>(null); 
   const [isReadingLayer, setIsReadingLayer] = useState(false);
   
   const TYPE_SPEED = 3; 
@@ -234,8 +312,8 @@ const LayerBlock: React.FC<{
         let currentText = "";
         let currentIndex = 0;
         
-        if (!hasSpoken.current) {
-            hasSpoken.current = true;
+        if (lastSpokenContent.current !== layer.content) {
+            lastSpokenContent.current = layer.content;
             setIsReadingLayer(true);
             speak(
                 layer.content, 
@@ -316,7 +394,7 @@ const LayerBlock: React.FC<{
         initial={{ opacity: 0, x: -5 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.3 }}
-        className={`border-l-[3px] ${style.color} ${style.bg} rounded-r-lg pl-5 pr-4 py-4 overflow-hidden shadow-sm`}
+        className={`border-l-[3px] ${style.color} ${style.bg} rounded-r-lg pl-5 pr-4 py-4 overflow-hidden shadow-sm group`}
     >
       <div className="flex items-center gap-2 w-full mb-2 select-none justify-between">
         <button 
@@ -332,13 +410,22 @@ const LayerBlock: React.FC<{
             </span>
         </button>
 
-        <button 
-            onClick={handleSpeakToggle}
-            className={`p-1.5 rounded transition-all hover:bg-white/10 ${isReadingLayer ? 'text-neon-cyan animate-pulse' : 'text-slate-500 hover:text-white'}`}
-            title={isReadingLayer ? "Stop Reading" : "Read Aloud"}
-        >
-            {isReadingLayer ? <Square size={14} fill="currentColor" /> : <Volume2 size={14} />}
-        </button>
+        <div className="flex items-center gap-1">
+            <button 
+                onClick={(e) => { e.stopPropagation(); onExpand(layer.content); }}
+                className="p-1.5 rounded transition-all hover:bg-white/10 text-slate-500 hover:text-white opacity-0 group-hover:opacity-100"
+                title="Zen Mode"
+            >
+                <Maximize2 size={14} />
+            </button>
+            <button 
+                onClick={handleSpeakToggle}
+                className={`p-1.5 rounded transition-all hover:bg-white/10 ${isReadingLayer ? 'text-neon-cyan animate-pulse' : 'text-slate-500 hover:text-white'}`}
+                title={isReadingLayer ? "Stop Reading" : "Read Aloud"}
+            >
+                {isReadingLayer ? <Square size={14} fill="currentColor" /> : <Volume2 size={14} />}
+            </button>
+        </div>
       </div>
 
       <AnimatePresence>
@@ -348,11 +435,11 @@ const LayerBlock: React.FC<{
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="mt-2 text-sm text-slate-100 font-sans prose prose-invert prose-p:leading-relaxed prose-headings:text-white prose-headings:font-mono prose-headings:font-bold prose-code:text-neon-cyan prose-code:bg-slate-900 prose-code:border prose-code:border-slate-700 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded max-w-none prose-strong:text-white"
+            className="mt-2 text-sm text-slate-100 font-sans prose prose-invert prose-p:leading-relaxed prose-headings:text-white prose-headings:font-mono prose-headings:font-bold prose-code:text-neon-cyan prose-code:bg-slate-900 prose-code:border prose-code:border-slate-700 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded max-w-none prose-strong:text-white break-all"
           >
              <ReactMarkdown
                 remarkPlugins={[remarkMath]}
-                rehypePlugins={[[rehypeKatex, { strict: 'ignore', throwOnError: false }]]}
+                rehypePlugins={[[rehypeKatex, { strict: 'ignore', throwOnError: false }], rehypeRaw]}
                 components={{
                     code({node, className, children, ...props}) {
                         const match = /language-(\w+)/.exec(className || '')
@@ -360,17 +447,21 @@ const LayerBlock: React.FC<{
                         if (lang === 'glitch') return <GlitchBlock>{children}</GlitchBlock>
                         if (lang === 'axiom') return <AxiomBlock>{children}</AxiomBlock>
                         if (lang === 'matrix') return <MatrixBlock>{children}</MatrixBlock>
+                        
                         return match ? (
-                            <div className="relative group">
-                                <div className="absolute top-0 right-0 px-2 py-1 text-[9px] font-mono text-slate-500 uppercase bg-slate-900 rounded-bl border-l border-b border-slate-700">{lang}</div>
-                                <code className={`${className} bg-slate-900 block p-4 rounded-lg border border-slate-700 my-4 text-xs font-mono overflow-x-auto`} {...props}>{children}</code>
+                            <div className="relative group max-w-full my-4">
+                                <div className="absolute top-0 right-0 px-2 py-1 text-[9px] font-mono text-slate-500 uppercase bg-slate-900 rounded-bl border-l border-b border-slate-700 z-10">{lang}</div>
+                                <div className="bg-slate-900 rounded-lg border border-slate-700 overflow-hidden">
+                                    <code className={`${className} block p-4 text-xs font-mono overflow-x-auto whitespace-pre`} {...props}>{children}</code>
+                                </div>
                             </div>
                         ) : (
-                            <code className="bg-slate-900 px-1.5 py-0.5 rounded text-neon-purple border border-slate-700/50 font-mono text-xs" {...props}>{children}</code>
+                            <code className="bg-slate-900 px-1.5 py-0.5 rounded text-neon-purple border border-slate-700/50 font-mono text-xs break-all whitespace-pre-wrap" {...props}>{children}</code>
                         )
                     },
                     blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-neon-cyan/50 pl-4 py-1 my-4 bg-neon-cyan/5 italic text-slate-300" {...props} />,
-                    a: ({node, ...props}) => <a className="text-neon-cyan hover:underline hover:text-neon-emerald transition-colors" {...props} />
+                    a: ({node, ...props}) => <a className="text-neon-cyan hover:underline hover:text-neon-emerald transition-colors" {...props} />,
+                    p: ({node, ...props}) => <p className="mb-4 whitespace-pre-wrap" {...props} />
                 }}
              >
                  {displayedContent}
