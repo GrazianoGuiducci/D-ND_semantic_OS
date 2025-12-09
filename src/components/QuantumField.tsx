@@ -1,16 +1,20 @@
 
 import React, { useRef, useEffect } from 'react';
-import { VRAState } from '../systemTypes';
+import { VRAState, Language } from '../systemTypes';
+import { UI_TEXT } from '../data/locales';
 
 interface QuantumFieldProps {
   vraState?: VRAState;
   entropy?: number; // 0.0 to 1.0
   isSpeaking?: boolean;
+  lang?: Language;
+  lastEventTime?: number; // Time of last major system event (like a new Axiom)
 }
 
-const QuantumField: React.FC<QuantumFieldProps> = ({ vraState = VRAState.Idle, entropy = 0, isSpeaking = false }) => {
+const QuantumField: React.FC<QuantumFieldProps> = ({ vraState = VRAState.Idle, entropy = 0, isSpeaking = false, lang = 'en', lastEventTime = 0 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mouseRef = useRef({ x: 0, y: 0 });
+  const t = UI_TEXT[lang].hud;
 
   // PIXEL CONFIGURATION
   const PIXEL_SIZE = 14; // Size of the quantum pixels (bigger = more retro/readable)
@@ -43,6 +47,20 @@ const QuantumField: React.FC<QuantumFieldProps> = ({ vraState = VRAState.Idle, e
       // Entropy modulates the chaos
       timeSpeed += entropy * 0.05;
       waveFreq += entropy * 0.1;
+
+      // Event Pulse Logic
+      const timeSinceEvent = Date.now() - lastEventTime;
+      const isEventPulse = timeSinceEvent < 1500; // 1.5 seconds flash
+      let eventIntensity = 0;
+      
+      if (isEventPulse) {
+          eventIntensity = 1 - (timeSinceEvent / 1500); // Fade out
+          // Flash Emerald Green
+          r = r + (16 - r) * eventIntensity;
+          g = g + (185 - g) * eventIntensity;
+          b = b + (129 - b) * eventIntensity;
+          waveFreq += eventIntensity * 0.1; // Ripple
+      }
 
       if (isSpeaking) {
           // Voice Mode: Bright Cyan/White
@@ -121,17 +139,24 @@ const QuantumField: React.FC<QuantumFieldProps> = ({ vraState = VRAState.Idle, e
                 if (interaction > 0) {
                     spin += Math.sin(interaction * 10 - time * 5) * interaction;
                 }
+                
+                // Event Ripple (Axiom Born)
+                if (isEventPulse) {
+                    const distFromCenter = Math.sqrt((x - centerX)**2 + (y - centerY)**2);
+                    const ripple = Math.sin(distFromCenter * 0.02 - time * 10);
+                    spin += ripple * eventIntensity;
+                }
 
                 intensity = (spin + 1) / 2;
                 
                 // Thresholding for "Digital" look (Quantum Steps)
-                if (entropy < 0.3) {
+                if (entropy < 0.3 && !isEventPulse) {
                     intensity = Math.round(intensity * 4) / 4; 
                 }
             }
 
             // Calculate Alpha
-            const alpha = 0.05 + (intensity * (0.3 + entropy * 0.4 + (isSpeaking ? 0.3 : 0)));
+            const alpha = 0.05 + (intensity * (0.3 + entropy * 0.4 + (isSpeaking || isEventPulse ? 0.3 : 0)));
 
             // Draw Pixel
             ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
@@ -155,7 +180,7 @@ const QuantumField: React.FC<QuantumFieldProps> = ({ vraState = VRAState.Idle, e
       window.removeEventListener('resize', resize);
       cancelAnimationFrame(animationFrameId);
     };
-  }, [vraState, entropy, isSpeaking]);
+  }, [vraState, entropy, isSpeaking, lastEventTime]);
 
   const handleMouseMove = (e: React.MouseEvent) => {
       const rect = e.currentTarget.getBoundingClientRect();
@@ -173,8 +198,8 @@ const QuantumField: React.FC<QuantumFieldProps> = ({ vraState = VRAState.Idle, e
         />
         {/* Technical readout overlay */}
         <div className="absolute bottom-2 right-4 text-[9px] font-mono text-slate-500 tracking-widest pointer-events-none flex flex-col items-end opacity-60">
-            <span>MATRIX::QUANTUM_PIXEL</span>
-            <span>SPIN_DENSITY: {(entropy * 100).toFixed(1)}% | PHASE: {isSpeaking ? 'RESONANCE_VOICE' : vraState}</span>
+            <span>{t.matrix_label}</span>
+            <span>{t.spin_label}: {(entropy * 100).toFixed(1)}% | {t.phase_label}: {isSpeaking ? t.voice_mode : vraState}</span>
         </div>
     </div>
   );

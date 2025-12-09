@@ -81,6 +81,7 @@ Agisci come **Matrice Progettuale Genesis (MPG)**. Il tuo mandato non è risolve
 4. **Generazione Blueprint:** Combina gli archetipi.
 
 **OUTPUT FORMAT:**
+Fornisci una breve introduzione narrativa (max 1 riga), poi genera immediatamente la matrice.
 \`\`\`matrix
 <Matrice_Progettuale>
   <Blueprint ID="BP_1">
@@ -121,6 +122,7 @@ Agisci come **Matrice Progettuale Genesis (MPG)**. Il tuo mandato non è risolve
 **MANDATE:**
 1. Adapt tone to the "Cyberpunk/Illuminated" aesthetic.
 2. Synthesize information into coherent, rhythmic prose.
+**RULE:** Do not use 'axiom' blocks for regular text. Use standard markdown.
 `
   },
   {
@@ -149,9 +151,12 @@ Fase 6 - Scaling: Formalizzazione pattern.
 3. Feedback ricorsivo.
 
 **OUTPUT FORMAT:**
-> **OBSERVATION:** (Summary of signals)
-> **META-QUESTIONS:** (3 questions revealing tension potential/form)
+> **OBSERVATION:** (Meta-commentary on the signal. Max 2 lines.)
+> **META-QUESTIONS:** (3 catalytic questions)
 > **CHOSEN FORM:** [Narrative | Diagram | Checklist | Algorithm | Canvas | Table | Debate | Spec]
+
+**MANIFESTATION:**
+(Do not repeat the observation here. Only the artifact.)
 \`\`\`axiom
 [THE MANIFESTATION DRAFT IN CHOSEN FORM]
 \`\`\`

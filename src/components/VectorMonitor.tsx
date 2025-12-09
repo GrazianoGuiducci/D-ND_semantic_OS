@@ -28,17 +28,17 @@ const VectorMonitor: React.FC<VectorMonitorProps> = ({ vectors, vraState, collap
   // --- COLLAPSED VIEW ---
   if (collapsed) {
     return (
-      <div className="h-full w-full flex flex-col items-center py-4 gap-4 overflow-hidden bg-slate-950 border-r border-slate-700">
+      <div className="h-full w-full flex flex-col items-center py-4 gap-4 bg-slate-950 border-r border-slate-700">
          <button 
             onClick={onToggle}
-            className="p-3 rounded-xl bg-slate-900 text-neon-cyan mb-2 border border-slate-700 shadow-lg shrink-0 hover:bg-slate-800 hover:border-neon-cyan transition-all group" 
+            className="p-3 rounded-xl bg-slate-900 text-neon-cyan mb-2 border border-slate-700 shadow-lg shrink-0 hover:bg-slate-800 hover:border-neon-cyan transition-all group z-50" 
             title="Expand Monitor"
          >
             <Hexagon size={22} className="group-hover:scale-110 transition-transform" />
          </button>
          
          <div 
-            className="flex-1 w-full flex flex-col items-center gap-4 overflow-y-auto overflow-x-hidden py-2"
+            className="flex-1 w-full flex flex-col items-center gap-4 py-2 overflow-visible"
             style={hideScrollbarStyle}
          >
             <style>{`
@@ -48,7 +48,7 @@ const VectorMonitor: React.FC<VectorMonitorProps> = ({ vectors, vraState, collap
             `}</style>
 
             {vectors.map(v => (
-                <div key={v.id} className="relative group shrink-0 w-10 h-10 flex items-center justify-center">
+                <div key={v.id} className="relative group shrink-0 w-10 h-10 flex items-center justify-center z-50">
                     <motion.button
                         layoutId={`vector-icon-${v.id}`}
                         onClick={() => onOpenLab && onOpenLab(v)}
@@ -72,7 +72,7 @@ const VectorMonitor: React.FC<VectorMonitorProps> = ({ vectors, vraState, collap
                     </motion.button>
                     
                     {/* Tooltip */}
-                    <div className="absolute left-14 top-1/2 -translate-y-1/2 bg-slate-900 border border-slate-600 px-3 py-1.5 rounded-lg text-xs font-bold font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-[100] shadow-xl text-white">
+                    <div className="absolute left-14 top-1/2 -translate-y-1/2 bg-slate-900 border border-slate-600 px-3 py-1.5 rounded-lg text-xs font-bold font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-[999] shadow-xl text-white">
                         {v.name}
                     </div>
                 </div>
@@ -82,14 +82,14 @@ const VectorMonitor: React.FC<VectorMonitorProps> = ({ vectors, vraState, collap
          {onOpenDocs && (
              <button 
                 onClick={onOpenDocs}
-                className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg shrink-0 mb-2" 
+                className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg shrink-0 mb-2 z-50" 
                 title={t.titles.archives}
              >
                  <HelpCircle size={20} />
              </button>
          )}
 
-         <div className="mt-auto text-slate-500 p-2 shrink-0">
+         <div className="mt-auto text-slate-500 p-2 shrink-0 z-50">
              <Cpu size={20} />
          </div>
       </div>

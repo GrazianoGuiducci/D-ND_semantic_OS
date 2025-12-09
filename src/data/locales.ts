@@ -32,6 +32,12 @@ export const UI_TEXT = {
       MANIFESTED: "MANIFESTED",
       AUTONOMOUS_DREAMING: "DREAM CYCLE"
     },
+    hud: {
+        matrix_label: "MATRIX::QUANTUM_PIXEL",
+        spin_label: "SPIN_DENSITY",
+        phase_label: "PHASE",
+        voice_mode: "RESONANCE_VOICE"
+    },
     kli: {
       empty_title: "LATTICE EMPTY",
       empty_desc: "Proto-Axioms will emerge here. They represent the recursive logic before the source.",
@@ -39,7 +45,10 @@ export const UI_TEXT = {
       linked: "LINKED",
       extracting: "EXTRACTING PROTO-AXIOM...",
       stable: "STABILE",
-      crystallizing: "CRYSTALLIZING"
+      crystallizing: "CRYSTALLIZING",
+      search_placeholder: "Filter Axioms...",
+      export: "EXPORT MEMORY",
+      delete: "DISSOLVE AXIOM"
     },
     input: {
       placeholder_init: "Initialize Perturbation Vector...",
@@ -180,6 +189,12 @@ export const UI_TEXT = {
       MANIFESTED: "MANIFESTATO",
       AUTONOMOUS_DREAMING: "CICLO ONIRICO"
     },
+    hud: {
+        matrix_label: "MATRICE::QUANTUM_PIXEL",
+        spin_label: "DENSITÀ_SPIN",
+        phase_label: "FASE",
+        voice_mode: "RISONANZA_VOCALE"
+    },
     kli: {
       empty_title: "RETICOLO VUOTO",
       empty_desc: "I Proto-Assiomi emergeranno qui. Rappresentano la logica ricorsiva prima della sorgente.",
@@ -187,7 +202,10 @@ export const UI_TEXT = {
       linked: "CONNESSO",
       extracting: "ESTRAZIONE PROTO-ASSIOMA...",
       stable: "STABILE",
-      crystallizing: "CRISTALLIZZAZIONE"
+      crystallizing: "CRISTALLIZZAZIONE",
+      search_placeholder: "Filtra Assiomi...",
+      export: "ESPORTA MEMORIA",
+      delete: "DISSOLVI ASSIOMA"
     },
     input: {
       placeholder_init: "Inizializza Vettore di Perturbazione...",

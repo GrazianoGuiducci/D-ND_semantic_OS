@@ -451,8 +451,8 @@ const LayerBlock: React.FC<{
                         return match ? (
                             <div className="relative group max-w-full my-4">
                                 <div className="absolute top-0 right-0 px-2 py-1 text-[9px] font-mono text-slate-500 uppercase bg-slate-900 rounded-bl border-l border-b border-slate-700 z-10">{lang}</div>
-                                <div className="bg-slate-900 rounded-lg border border-slate-700 overflow-hidden">
-                                    <code className={`${className} block p-4 text-xs font-mono overflow-x-auto whitespace-pre`} {...props}>{children}</code>
+                                <div className="bg-slate-900 rounded-lg border border-slate-700 overflow-x-auto">
+                                    <code className={`${className} block p-4 text-xs font-mono whitespace-pre`} {...props}>{children}</code>
                                 </div>
                             </div>
                         ) : (

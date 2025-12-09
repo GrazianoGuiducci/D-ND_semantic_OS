@@ -1,6 +1,6 @@
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Mic, Command, Zap, HelpCircle, Camera, Image as ImageIcon, X, Aperture, Disc, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, GitBranch, ArrowUpRight, RotateCw, Eraser, Moon, BrainCircuit } from 'lucide-react';
+import { Send, Mic, Command, Zap, HelpCircle, Camera, Image as ImageIcon, X, Aperture, Disc, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, GitBranch, ArrowUpRight, RotateCw, Eraser, Moon, BrainCircuit, Sparkles, Layers, Hammer } from 'lucide-react';
 import { ExpertVector, Language, Message } from '../systemTypes';
 import { motion, AnimatePresence } from 'framer-motion';
 import { UI_TEXT } from '../data/locales';
@@ -12,7 +12,7 @@ interface InputMatrixProps {
   onRegenerate: () => void;
   onResetSession: () => void;
   onDream: () => void; 
-  onOpenCornelius: () => void; // NEW
+  onOpenCornelius: () => void;
   disabled: boolean;
   vectors: ExpertVector[];
   onFocus: () => void;
@@ -20,9 +20,11 @@ interface InputMatrixProps {
   onOpenDocs?: () => void;
   lang: Language;
   history?: Message[]; 
+  forcedValue?: string; // New Prop for injection
+  onClearForcedValue?: () => void; // New Prop to clear parent state
 }
 
-const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onResetSession, onDream, onOpenCornelius, disabled, vectors, onFocus, onBlur, onOpenDocs, lang, history = [] }) => {
+const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onResetSession, onDream, onOpenCornelius, disabled, vectors, onFocus, onBlur, onOpenDocs, lang, history = [], forcedValue, onClearForcedValue }) => {
   const [input, setInput] = useState('');
   const [selectedVectorId, setSelectedVectorId] = useState<string | null>(null);
   const [isVectorsOpen, setIsVectorsOpen] = useState(false);
@@ -41,6 +43,17 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const canRegenerate = history.length > 1;
+
+  // Handle External Injection
+  useEffect(() => {
+    if (forcedValue) {
+        setInput(prev => prev + forcedValue);
+        if (onClearForcedValue) onClearForcedValue();
+        // Focus the input
+        const inputEl = document.querySelector('input[type="text"]') as HTMLInputElement;
+        if (inputEl) inputEl.focus();
+    }
+  }, [forcedValue, onClearForcedValue]);
 
   useEffect(() => {
       if (isFocused && !disabled && !loadingPredictions) {
@@ -178,6 +191,7 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
   return (
     <div className="p-3 border-t border-slate-600 bg-slate-950/95 backdrop-blur-xl flex flex-col gap-2 z-50 shadow-[0_-5px_30px_rgba(0,0,0,0.7)] relative">
       
+      {/* NEURAL PATH SUGGESTIONS */}
       <AnimatePresence>
         {isFocused && (predictions.length > 0 || loadingPredictions) && (
             <motion.div 
@@ -186,17 +200,14 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                 exit={{ opacity: 0, y: 10 }}
                 className="absolute bottom-[100%] left-0 right-0 px-4 pb-2 z-40 pointer-events-none flex justify-center"
             >
-                <div className="bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-lg p-2 shadow-2xl flex gap-2 pointer-events-auto max-w-2xl flex-wrap justify-center items-center">
+                <div className="bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-lg p-2 shadow-2xl flex gap-2 pointer-events-auto max-w-3xl flex-wrap justify-center items-center">
                     <div className="flex items-center gap-2 mr-2 border-r border-slate-700 pr-2">
                         <GitBranch size={14} className="text-neon-purple animate-pulse" />
                         <span className="text-[9px] font-mono text-slate-400 uppercase tracking-wider">Neural Path</span>
-                        
-                        {/* CORNELIUS TRIGGER */}
                         <button 
                             type="button" 
                             onClick={(e) => { e.stopPropagation(); onOpenCornelius(); }}
                             className="p-1 hover:bg-slate-800 rounded text-neon-purple/50 hover:text-neon-purple transition-colors"
-                            title="Why these suggestions?"
                         >
                             <BrainCircuit size={12} />
                         </button>
@@ -204,19 +215,29 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                     {loadingPredictions ? (
                         <div className="text-[10px] font-mono text-slate-500 animate-pulse px-2">CALCULATING PROBABILITIES...</div>
                     ) : (
-                        predictions.map((pred, i) => (
-                            <motion.button
-                                key={i}
-                                initial={{ scale: 0.9, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                transition={{ delay: i * 0.05 }}
-                                onClick={() => handlePredictionClick(pred)}
-                                className="text-[10px] font-mono font-bold px-3 py-1.5 rounded-md border border-slate-700 bg-slate-800 text-slate-300 hover:text-white hover:border-neon-purple hover:bg-neon-purple/10 transition-all flex items-center gap-1 group active:scale-95"
-                            >
-                                {pred}
-                                <ArrowUpRight size={10} className="opacity-50 group-hover:opacity-100 transition-opacity" />
-                            </motion.button>
-                        ))
+                        predictions.map((pred, i) => {
+                            // Assign icons based on index (Analytic, Lateral, Constructive)
+                            let Icon = ArrowUpRight;
+                            let colorClass = "text-slate-300 border-slate-700 bg-slate-800";
+                            
+                            if (i === 0) { Icon = Layers; colorClass = "text-neon-cyan border-neon-cyan/30 bg-neon-cyan/5"; } // Analytic
+                            if (i === 1) { Icon = Sparkles; colorClass = "text-neon-purple border-neon-purple/30 bg-neon-purple/5"; } // Lateral
+                            if (i === 2) { Icon = Hammer; colorClass = "text-neon-emerald border-neon-emerald/30 bg-neon-emerald/5"; } // Constructive
+
+                            return (
+                                <motion.button
+                                    key={i}
+                                    initial={{ scale: 0.9, opacity: 0 }}
+                                    animate={{ scale: 1, opacity: 1 }}
+                                    transition={{ delay: i * 0.05 }}
+                                    onClick={() => handlePredictionClick(pred)}
+                                    className={`text-[10px] font-mono font-bold px-3 py-1.5 rounded-md border hover:brightness-125 transition-all flex items-center gap-1.5 group active:scale-95 ${colorClass}`}
+                                >
+                                    <Icon size={10} className="opacity-70 group-hover:opacity-100" />
+                                    {pred}
+                                </motion.button>
+                            );
+                        })
                     )}
                 </div>
             </motion.div>
@@ -338,9 +359,15 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                 </button>
             )}
 
-            {/* DREAM BUTTON */}
-            <button type="button" onClick={onDream} className="p-2 text-slate-400 hover:text-neon-purple hover:bg-neon-purple/10 transition-colors rounded-lg border border-transparent hover:border-neon-purple/50" title="Initiate Dream Cycle">
-                <Moon size={18} />
+            {/* DREAM BUTTON (VOID TOGGLE) */}
+            <button 
+                type="button" 
+                onClick={onDream} 
+                className="p-2 text-slate-400 hover:text-white hover:bg-void transition-colors rounded-lg border border-transparent hover:border-white/20 group relative overflow-hidden" 
+                title="Open Void / Dream Cycle"
+            >
+                <div className="absolute inset-0 bg-gradient-to-r from-neon-purple/20 to-neon-cyan/20 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <Moon size={18} className="relative z-10 group-hover:scale-110 transition-transform" />
             </button>
 
             <button type="submit" disabled={(!input.trim() && !capturedImage) || disabled} className="p-2 text-slate-200 hover:text-white bg-slate-800 hover:bg-neon-cyan rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md border border-slate-700 ml-1">

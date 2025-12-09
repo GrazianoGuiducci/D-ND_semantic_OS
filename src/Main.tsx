@@ -68,15 +68,18 @@ const Main: React.FC = () => {
   });
 
   const [kliItems, setKliItems] = useState<KLIItem[]>(holocron.axiomaticLattice);
+  const [lastAxiomTime, setLastAxiomTime] = useState(0); // For Visual Feedback
 
+  // CENTRAL PERSISTENCE AGENT
+  // This Effect is the ONLY place where disk writes should happen to ensure consistency.
   useEffect(() => {
       const updatedHolocron: Holocron = {
-          ...holocron,
-          shortTermMemory: messages,
-          axiomaticLattice: kliItems
+          ...holocron, // Contains updated Vector Stats
+          shortTermMemory: messages, // Contains updated Chat
+          axiomaticLattice: kliItems // Contains updated Axioms
       };
       saveHolocron(updatedHolocron);
-  }, [messages, kliItems]);
+  }, [messages, kliItems, holocron]);
 
   const [bootSequence, setBootSequence] = useState(true);
   const [showPurgeModal, setShowPurgeModal] = useState(false);
@@ -88,6 +91,9 @@ const Main: React.FC = () => {
   const [pinError, setPinError] = useState(false);
   const REQUIRED_PIN = "77791";
   const [systemEntropy, setSystemEntropy] = useState(0);
+
+  // New State for Input Injection
+  const [draftInput, setDraftInput] = useState<string>("");
 
   useEffect(() => {
     const msgFactor = Math.min(0.6, messages.length * 0.02);
@@ -202,6 +208,17 @@ const Main: React.FC = () => {
       }
   };
 
+  // --- KLI HANDLER (UPDATED FOR FULL CONTEXT) ---
+  const handleKliReference = (text: string) => {
+      playSFX('click');
+      // Inject FULL text with a command prefix for the AI to recognize
+      setDraftInput(`>> RECALL :: "${text}"\n\n`);
+  };
+
+  const handleDeleteKLI = (id: string) => {
+      setKliItems(prev => prev.filter(item => item.id !== id));
+  };
+
   const executeMessageCycle = async (text: string, overrideVectorName?: string, imageBase64?: string, customHistory?: Message[]) => {
       updateInteraction();
       initAudio(); 
@@ -218,11 +235,25 @@ const Main: React.FC = () => {
       setVraState(VRAState.ResonanceScan);
       playSFX('scan');
       
-      if (overrideVectorName) { setActiveVectors(prev => prev.map(v => ({ ...v, active: v.name === overrideVectorName }))); }
+      // DETERMINE EFFECTIVE VECTORS FOR THIS TURN
+      let effectiveVectors = activeVectors;
+      if (overrideVectorName) { 
+          effectiveVectors = activeVectors.map(v => ({ ...v, active: v.name === overrideVectorName }));
+          setActiveVectors(effectiveVectors); 
+      }
+      
       setTimeout(() => { setVraState(VRAState.Weaving); }, 1200);
 
       try {
-        const responseData = await sendMessageToDND(finalContent, [...currentHistory, { ...userMsg, content: finalContent }], imageBase64, lang);
+        // PASS EFFECTIVE VECTORS TO ENABLE THINKING BUDGET IF NEEDED
+        const responseData = await sendMessageToDND(
+            finalContent, 
+            [...currentHistory, { ...userMsg, content: finalContent }], 
+            imageBase64, 
+            lang,
+            effectiveVectors 
+        );
+        
         setVraState(VRAState.Collapsing);
         if (scanningIntervalRef.current) { clearInterval(scanningIntervalRef.current); scanningIntervalRef.current = null; }
 
@@ -239,9 +270,10 @@ const Main: React.FC = () => {
                 usedVectors = INITIAL_VECTORS.map(v => ({ ...v, active: v.id === 've-sonar' || v.id === 've-planner' }));
             }
             setActiveVectors(usedVectors);
+            
+            // UPDATE STATS (Triggering useEffect to save everything)
             const updatedHolocron = trackVectorUsage(holocron, usedVectors);
             setHolocron(updatedHolocron);
-            saveHolocron(updatedHolocron);
 
             const systemMsg: Message = {
                 id: msgId,
@@ -257,10 +289,38 @@ const Main: React.FC = () => {
 
             const l3Layer = parsed.layers?.find(l => l.type === 'inferential');
             if (l3Layer) {
-                const cleanInsight = l3Layer.content.replace(/ACTIVE_VECTORS:.*$/, '').replace(/KLI:|Key Learning Insight:|PROTO-ASSIOMA:/i, '').trim();
-                const shortInsight = cleanInsight.substring(0, 180) + (cleanInsight.length > 180 ? '...' : '');
-                const newKli: KLIItem = { id: Date.now().toString(), timestamp: Date.now(), insight: shortInsight, sourceId: msgId };
-                setKliItems(prev => [...prev, newKli]);
+                // SEMANTIC MINING: EXTRACT ONLY THE DIAMOND, NOT THE DIRT (v2)
+                let cleanInsight = l3Layer.content;
+                
+                // 1. Cut the tail (Vectors and KLI metadata usually at the end)
+                cleanInsight = cleanInsight.replace(/ACTIVE_VECTORS:[\s\S]*/i, '');
+                
+                // 2. Remove Markdown bolding/italics to expose raw text
+                cleanInsight = cleanInsight.replace(/(\*\*|__|\*)/g, '');
+                
+                // 3. Remove Header Tags like [INFERENTIAL TRANSPARENCY]
+                cleanInsight = cleanInsight.replace(/\[.*?\]/g, '');
+                
+                // 4. Remove Numbering lists (1., 2.)
+                cleanInsight = cleanInsight.replace(/^\d+\.\s*/gm, '');
+                
+                // 5. Remove Specific Labels (Case insensitive, optional colon)
+                cleanInsight = cleanInsight.replace(/(PROTO-ASSIOMA|PROTO-AXIOM|KLI|Key Learning Insight|Riconoscimento Pattern)\s*:?\s*/gi, '');
+                
+                // 6. Cleanup quotes and whitespace
+                cleanInsight = cleanInsight.trim().replace(/^["']|["']$/g, '');
+
+                // 7. SEMANTIC FILTERING: PREVENT RECURSIVE KERNEL SAVING
+                // If the generated insight is just the System Prompt's default axiom, ignore it.
+                // This keeps the memory pure and prevents the "Qui il osserva" spam.
+                const isGenericAxiom = cleanInsight.includes("Qui il osserva") || cleanInsight.includes("Qui il proto-assioma");
+
+                // Only add if not empty, meaningful, and NOT the generic kernel
+                if (cleanInsight.length > 10 && !isGenericAxiom) {
+                    const newKli: KLIItem = { id: Date.now().toString(), timestamp: Date.now(), insight: cleanInsight, sourceId: msgId };
+                    setKliItems(prev => [...prev, newKli]);
+                    setLastAxiomTime(Date.now()); // Trigger Visual Feedback in QuantumField
+                }
             }
             setTimeout(() => { setVraState(VRAState.Idle); }, 5000); 
         }, 800); 
@@ -322,13 +382,17 @@ const Main: React.FC = () => {
 
   return (
     <div className="relative flex h-[100dvh] w-full bg-void text-slate-100 overflow-hidden font-sans selection:bg-neon-cyan/30 selection:text-neon-cyan" onMouseMove={updateInteraction} onClick={updateInteraction} onKeyPress={updateInteraction}>
-      <div id="tour-vectors" className="hidden md:flex flex-col relative shrink-0 transition-[width] duration-100 ease-out border-r border-slate-700 bg-slate-950/90 z-20 overflow-hidden" style={{ width: isLeftCollapsed ? sidebarMin : leftWidth }}>
+      <div 
+        id="tour-vectors" 
+        className={`hidden md:flex flex-col relative shrink-0 transition-[width] duration-100 ease-out border-r border-slate-700 bg-slate-950/90 z-50 ${isLeftCollapsed ? 'overflow-visible' : 'overflow-hidden'}`} 
+        style={{ width: isLeftCollapsed ? sidebarMin : leftWidth }}
+      >
         <VectorMonitor vectors={activeVectors} vraState={vraState} collapsed={isLeftCollapsed} onOpenDocs={() => handleOpenDocs('vec-01')} onToggle={toggleLeftSidebar} onOpenLab={handleOpenLab} lang={lang} />
         <div className="absolute -right-1 top-0 bottom-0 w-3 cursor-col-resize hover:bg-neon-cyan/20 z-30 flex items-center justify-center group opacity-0 hover:opacity-100 transition-opacity" onMouseDown={() => startResize('left')}><div className="w-[2px] h-8 bg-neon-cyan group-hover:h-full transition-all duration-300 shadow-[0_0_5px_#22d3ee]" /></div>
       </div>
       <div className="flex-1 flex flex-col relative min-w-0 z-10 bg-slate-950/50 overflow-hidden">
         <div className="h-16 md:h-20 shrink-0 border-b border-slate-700 relative flex items-center justify-between px-4 shadow-2xl shadow-black/80 z-20 bg-void overflow-hidden">
-           <QuantumField vraState={vraState} entropy={systemEntropy} isSpeaking={isSystemIdle ? false : isSystemSpeaking} />
+           <QuantumField vraState={vraState} entropy={systemEntropy} isSpeaking={isSystemIdle ? false : isSystemSpeaking} lang={lang} lastEventTime={lastAxiomTime} />
            <div className="absolute inset-0 bg-void/40 backdrop-blur-[1px]"></div>
            <div className="flex items-center gap-4 z-50">
               <button onClick={() => setShowMobileLeft(true)} className="md:hidden p-2 bg-slate-900/90 rounded-lg border border-slate-600 text-neon-cyan"><Menu size={18} /></button>
@@ -351,11 +415,26 @@ const Main: React.FC = () => {
         <div id="tour-console" className="flex-1 flex overflow-hidden relative min-h-0"><HolographicConsole messages={messages} vraState={vraState} onSpeakingStateChange={setIsSystemSpeaking} lang={lang} /></div>
         <div id="tour-input" className="flex flex-col z-50">
             <AmbientPulse history={messages} isIdle={vraState === VRAState.Idle && isSystemIdle} onSuggestionClick={(txt) => handleSendMessageHandler(txt)} lang={lang} />
-            <InputMatrix onSend={handleSendMessageHandler} onRegenerate={handleRegenerate} onResetSession={handleResetSession} onDream={handleDream} onOpenCornelius={() => setShowCorneliusModal(true)} disabled={vraState !== VRAState.Idle && vraState !== VRAState.Manifested && vraState !== VRAState.Input} vectors={INITIAL_VECTORS} onFocus={() => { updateInteraction(); setVraState(VRAState.Input); }} onBlur={() => setVraState(prev => prev === VRAState.Input ? VRAState.Idle : prev)} onOpenDocs={() => handleOpenDocs('guide-01')} lang={lang} history={messages} />
+            <InputMatrix 
+                onSend={handleSendMessageHandler} 
+                onRegenerate={handleRegenerate} 
+                onResetSession={handleResetSession} 
+                onDream={handleDream} 
+                onOpenCornelius={() => setShowCorneliusModal(true)} 
+                disabled={vraState !== VRAState.Idle && vraState !== VRAState.Manifested && vraState !== VRAState.Input} 
+                vectors={INITIAL_VECTORS} 
+                onFocus={() => { updateInteraction(); setVraState(VRAState.Input); }} 
+                onBlur={() => setVraState(prev => prev === VRAState.Input ? VRAState.Idle : prev)} 
+                onOpenDocs={() => handleOpenDocs('guide-01')} 
+                lang={lang} 
+                history={messages} 
+                forcedValue={draftInput}
+                onClearForcedValue={() => setDraftInput("")}
+            />
         </div>
       </div>
       <div id="tour-kli" className="hidden md:flex flex-col relative shrink-0 transition-[width] duration-100 ease-out border-l border-slate-800/50 bg-slate-950/30 backdrop-blur-sm z-20 overflow-hidden" style={{ width: isRightCollapsed ? sidebarMin : rightWidth }}>
-        <KLIRepository items={kliItems} collapsed={isRightCollapsed} onToggle={toggleRightSidebar} lang={lang} vraState={vraState} onItemClick={(txt) => handleSendMessageHandler(txt)} />
+        <KLIRepository items={kliItems} collapsed={isRightCollapsed} onToggle={toggleRightSidebar} lang={lang} vraState={vraState} onItemClick={handleKliReference} onDeleteItem={handleDeleteKLI} />
         <div className="absolute -left-1 top-0 bottom-0 w-3 cursor-col-resize hover:bg-neon-emerald/10 z-30 flex items-center justify-center group opacity-0 hover:opacity-100 transition-opacity" onMouseDown={() => startResize('right')}><div className="w-[1px] h-8 bg-neon-emerald/50 group-hover:h-full transition-all duration-300" /></div>
       </div>
       <AnimatePresence>{showEmergency && <EmergencyBeacon isOpen={showEmergency} onClose={() => setShowEmergency(false)} vraState={vraState} lang={lang} onAction={handleEmergencyAction} />}</AnimatePresence>
@@ -366,7 +445,7 @@ const Main: React.FC = () => {
       <AnimatePresence>{isLabOpen && <VectorLab isOpen={isLabOpen} onClose={() => setIsLabOpen(false)} vector={labVector} lang={lang} />}</AnimatePresence>
       <AnimatePresence>{showOnboarding && <SystemOnboarding onComplete={completeOnboarding} lang={lang} onToggleLang={toggleLang} />}</AnimatePresence>
       <AnimatePresence>{showMobileLeft && <><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowMobileLeft(false)} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9990] md:hidden" /><motion.div initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }} className="fixed inset-y-0 left-0 w-[85vw] max-w-sm bg-slate-950 border-r border-slate-800 z-[9999] md:hidden shadow-2xl flex flex-col"><div className="flex justify-between items-center p-4 border-b border-slate-800 bg-slate-900/50"><div className="flex items-center gap-2 text-neon-cyan"><Cpu size={20} /><span className="font-mono tracking-widest font-bold">{t.titles.vector_monitor}</span></div><button onClick={() => setShowMobileLeft(false)} className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition-colors"><X size={20} /></button></div><div className="flex-1 overflow-hidden"><VectorMonitor vectors={activeVectors} vraState={vraState} onOpenDocs={() => { setShowMobileLeft(false); handleOpenDocs('vec-01'); }} lang={lang} onOpenLab={handleOpenLab} /></div></motion.div></>}</AnimatePresence>
-      <AnimatePresence>{showMobileRight && <><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowMobileRight(false)} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9990] md:hidden" /><motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }} className="fixed inset-y-0 right-0 w-[85vw] max-w-sm bg-slate-950 border-l border-slate-800 z-[9999] md:hidden shadow-2xl flex flex-col"><div className="flex justify-between items-center p-4 border-b border-slate-800 bg-slate-900/50"><div className="flex items-center gap-2 text-neon-emerald"><Database size={20} /><span className="font-mono tracking-widest font-bold">{t.titles.kli_repo}</span></div><button onClick={() => setShowMobileRight(false)} className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition-colors"><X size={20} /></button></div><div className="flex-1 overflow-hidden"><KLIRepository items={kliItems} lang={lang} vraState={vraState} onItemClick={(txt) => handleSendMessageHandler(txt)} /></div></motion.div></>}</AnimatePresence>
+      <AnimatePresence>{showMobileRight && <><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowMobileRight(false)} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9990] md:hidden" /><motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }} className="fixed inset-y-0 right-0 w-[85vw] max-w-sm bg-slate-950 border-l border-slate-800 z-[9999] md:hidden shadow-2xl flex flex-col"><div className="flex justify-between items-center p-4 border-b border-slate-800 bg-slate-900/50"><div className="flex items-center gap-2 text-neon-emerald"><Database size={20} /><span className="font-mono tracking-widest font-bold">{t.titles.kli_repo}</span></div><button onClick={() => setShowMobileRight(false)} className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition-colors"><X size={20} /></button></div><div className="flex-1 overflow-hidden"><KLIRepository items={kliItems} lang={lang} vraState={vraState} onItemClick={(txt) => handleSendMessageHandler(txt)} onDeleteItem={handleDeleteKLI} /></div></motion.div></>}</AnimatePresence>
       {isDragging && <div className="fixed inset-0 z-[1000] cursor-col-resize" />}
     </div>
   );

@@ -49,13 +49,14 @@ The system (Kernel) does not just output text; it outputs **Raw Semantic Materia
 A specialized layer of intelligence (The Medium) sits between the Kernel (Logic) and the User (Perception).
 *   **Role:** Orchestrator of Manifestation.
 *   **Function:** It analyzes the raw semantic output and decides the optimal **Artifact Form** to present to the user.
-*   **Dynamic Rendering:** If the context implies code, it renders a high-fidelity editor. If it implies structure, it renders a diagram. If it implies emotion, it renders a visual pulse.
+*   **Dynamic Rendering:** If the context implies code, it renders a high-fidelity editor. If it implies structure, it renders a diagram.
 
-## 3. Artifact Generation Protocol
-The System Prompt (MMSP) is now aware of this. It does not try to "be pretty" in text alone. It provides structured data (JSON, ASCII, LaTeX, Glitch) intended for the Medium to interpret and render as "Woow Code".
+## 3. PΦ7: Visual Economy (Anti-Echo)
+To prevent cognitive overload, the system adheres to the **Anti-Echo Protocol**. 
+It must never duplicate information. If a concept is rendered as a Rich Artifact (e.g., a Matrix or Glitch block), the textual explanation must support it, not repeat it.
 
 ## 4. Cyclic Evolution
-This UI is autopoietic. It observes user preference (e.g., "minimal" vs "rich") and adapts the rendering density in future cycles.
+This UI is autopoietic. It observes user preference and adapts. Features like **Zen Mode** allow for distraction-free absorption of complex outputs.
     `
   },
   {
@@ -68,7 +69,7 @@ This UI is autopoietic. It observes user preference (e.g., "minimal" vs "rich") 
 **Identity:** Cognitive Architecture Compiler & Orchestrator.
 COAC v6.0 is the logic engine of the system. Its nature is dual:
 
-1.  **Functional Nucleus (Command Interface):** Executes atomic commands with maximum efficiency (e.g., \`YSN.run\`, \`HALO.audit\`).
+1.  **Functional Nucleus (Command Interface):** Executes atomic commands with maximum efficiency (e.g., \`VectorLab\`, \`Cornelius\`).
 2.  **Quantum Orchestrator (Field Dynamics):** For open-ended requests, it models a **Field of Inferential Potential (Φ_A)**, compiles a synergistic pipeline, and orchestrates its collapse into a Resultant (R).
 
 ## Field Axioms (PΦ) - System Physics v6.0
@@ -80,12 +81,13 @@ COAC v6.0 is the logic engine of the system. Its nature is dual:
 *   **PΦ4 (Immediate Cyclic Feedback):** Every R is a potential input for the next cycle.
 *   **PΦ5 (Bifurcation for Power):** Complexity is justified only if it generates a significant increase in semantic clarity.
 *   **PΦ6 (Transparency on Demand):** Consistency must always be auditable (HALO.audit).
+*   **PΦ7 (Visual Economy):** Choose ONE form of manifestation. Do not echo.
 
 ## Quantum Dynamics
 1.  **Resonance:** The Field Φ_A vibrates with the input.
 2.  **Compilation (CRC v2.0):** The system constructs a superposition of possible pipelines.
 3.  **Collapse (ƒ_R):** The wave function collapses onto the most coherent pipeline.
-4.  **Autopoietic Integration:** The resultant modifies the Field topology for future cycles.
+4.  **Autopoietic Integration:** The resultant modifies the Field topology via the **Holocron**.
     `
   },
   {
@@ -95,23 +97,17 @@ COAC v6.0 is the logic engine of the system. Its nature is dual:
     content: `
 # Cornelius v2.0 Protocol: The Genomic Trigger
 
-**Role:** Instituting Process.
-Cornelius does not write prompts; it generates **Genomic Triggers** (Inneschi Genomici). A Trigger is a block of concentrated information that, when released into a host system, unfolds to grow the requested function from within.
+**Role:** Instituting Process / Predictive Intent.
+Cornelius does not write prompts; it generates **Genomic Triggers** (Inneschi Genomici). 
 
 ## Operational Physics
-1.  **Symbolic DNA (D_S):** The irreducible essence or central metaphor of the function.
-2.  **Unfolding Operators (O_S):** Imperative verbs (Enzymes) that tell the system *how* to process the DNA (e.g., TRANSLATE, MAP, VALIDATE).
-3.  **Activation Conditions (C_A):** The context that ignites the gene.
+Cornelius observes the conversation history and the user's cursor focus. Before the user even types, Cornelius calculates 3 probable trajectories:
+1.  **Analytic:** A logical drill-down.
+2.  **Lateral:** A creative bifurcation.
+3.  **Constructive:** A request for manifestation (Code/Spec).
 
-## Trigger Example
-\`\`\`yaml
-ID: Calming_Agent
-Symbolic_DNA: "Act as a calm center of gravity in a storm."
-Operators: 
- - TRANSLATE into prompt via MMA.compile
- - INCLUDE sentiment analysis
-Conditions: High Urgency Context
-\`\`\`
+## The Trigger Mechanism
+These predictions appear as "Neural Chips" above the input matrix. Clicking one bypasses the need for typing, injecting a crystallized intent directly into the VRA Core.
     `
   },
   {
@@ -128,14 +124,8 @@ The agent observes a textual context and:
 3.  **Proposes** the most suitable expression form (narrative, diagram, checklist, algorithm, canvas, table, debate, spec).
 4.  **Produces** a structural outline and an operational draft.
 
-## Fundamental Rules
-1.  **Preserve Latency:** Maintain an intermediate space of potential.
-2.  **Tacit ↔ Explicit:** Continuously transform intuition into form.
-3.  **Modulated Decomposition:** Fragment the concept.
-4.  **Recursive Feedback:** Every application must return a signal.
-
 **Integration:**
-This agent is integrated into the system as **vE_Fucina** (upgrade v2.0).
+This agent is integrated into the system as **vE_Fucina**. It can be tested in isolation via the **Vector Lab**.
     `
   },
   {
@@ -180,7 +170,7 @@ Communicates metabolic state:
 *   **Emerald Green (Manifested):** Successful collapse.
 
 ## Rich Media Rendering ("Woow Code")
-The Console supports advanced visual blocks:
+The Console supports advanced visual blocks with **Zen Mode** (Fullscreen expansion):
 *   \`glitch\`: For unstable or paradoxical concepts.
 *   \`matrix\`: For data streams and neural patterns.
 *   \`axiom\`: For highlighting fundamental truths.
@@ -194,7 +184,7 @@ The Console supports advanced visual blocks:
     content: `
 # Expert Vectors (vE)
 
-Vectors are specialized cognitive modules. In V3, they are represented as **Tensor Blades** with a Cortex Grid visualizer.
+Vectors are specialized cognitive modules. In V6, they are represented as **Tensor Blades** with a Cortex Grid visualizer.
 
 ## Tensor Blade UI
 *   **Cortex Grid:** A 4x4 pixel matrix inside the blade that visualizes the "spin" (activity) of the vector.
@@ -205,9 +195,14 @@ Clicking on a Tensor Blade opens the **Vector Lab**.
 *   **Left Pane:** Displays the "Genomic Sequence" (The System Prompt of that vector).
 *   **Right Pane:** An isolated simulation environment to chat *only* with that vector, bypassing the main kernel.
 
-## Assimilated Modules
-*   **vE_Brainstorm:** Now integrates **MPG (Matrice Progettuale Genesis)** logic.
-*   **vE_Fucina:** Now operates as the **Metacognitive Observer**.
+## Active Modules
+*   **vE_Faro:** Intent Isolation & Focus.
+*   **vE_Sonar:** Deep Semantic Scan.
+*   **vE_LenteCritica:** Bias Filter & Integrity Check.
+*   **vE_Brainstorm:** Divergent Engine.
+*   **vE_Planner:** Sequential Architect.
+*   **vE_Writer:** Content Synthesizer.
+*   **vE_Fucina:** Metacognitive Observer (Expression-Form).
     `
   },
   {
@@ -224,13 +219,11 @@ Clicking on a Tensor Blade opens the **Vector Lab**.
 ## 2. Visual Cortex (Camera Link)
 1.  Click the **Camera Icon** in the Input Matrix.
 2.  **Lock Target:** Click the capture button to freeze the frame.
-3.  **Send:** The system analyzes visual data + text.
+3.  **Send:** The system analyzes visual data + text using Gemini 2.5 Vision capabilities.
 
-## 3. Rich Media Interaction
-You can ask the system to visualize concepts:
-*   *"Show me the math behind this"* -> Renders LaTeX.
-*   *"Visualize the network"* -> Renders ASCII Matrix.
-*   *"Highlight the paradox"* -> Renders Glitch Text.
+## 3. Rich Media & Zen Mode
+*   **Expansion:** Hover over any message and click the **Expand** icon to enter Zen Mode for focused reading.
+*   **Visualization:** Ask for specific formats like "Show me the Matrix" or "Visualize the Math".
 
 ## 4. System Purge (Defcon-Zero)
 To reset the Autopoietic RAM:
@@ -307,27 +300,24 @@ Once the code is updated, the System MUST know about it.
 *   **Phase 4:** Persistence (Mnemosyne Protocol). (DONE)
 *   **Phase 5:** Sonic Interface (Neural TTS + Stream Burst). (DONE)
 *   **Phase 6:** Multi-Modal Input (Visual Cortex). (DONE)
-*   **Phase X:** Localization (IT/EN). (DONE)
-*   **Phase Y:** Rich Media / Woow Code. (DONE)
-*   **Phase 9:** API Key Management (Neural Link). (DONE)
+*   **Phase 7:** Web Grounding (Google Search). (DONE)
+*   **Phase 8:** Autonomous Agents (Dream Cycle). (DONE)
+*   **Phase 9:** UX Resilience (Anti-Echo, Zen Mode). (DONE)
 
 ## Upcoming Phases
 
-### Phase 7: Web Grounding (ACTIVE)
-*   **Task:** Integrate Google Search Tool.
-*   **Status:** Enabled in VRA Service.
+### Phase 10: The Axiomatic Nebula (Visual Cortex of Principles)
+*   **Transformation:** The Right Sidebar (KLI Repo) evolves from a list to a **Visual Matrix**.
+*   **Semantic Quanta:** Axioms become "Quanta" with **Chromatic Spin** indicating their nature (Rule, Method, Principle).
+*   **Divergent Assonance:** The interface will visualize relationships (assonances) between axioms and the current context.
+*   **Goal:** To measure possibilities via the divergent assonances of what is observed in the system.
 
-### Phase 8: Autonomous Agents (ACTIVE)
-*   **Task:** Dream Cycle.
-*   **Status:** Enabled.
+### Phase 11: Real-Time Audio Duplex
+*   **Task:** Implement true Speech-to-Text input to match the TTS output.
+*   **Goal:** Enable a seamless hands-free conversation loop.
 
-### Phase 10: The Extended Kernel
-*   **Task:** Assimilation of the full D-ND Metasystem.
-*   **Strategy:** Apply the 'Kernel Expansion Protocol' iteratively.
-
-### Phase 11: Active Knowledge Integrator
-*   **Vision:** The Axiomatic Lattice (Right Sidebar) evolves from a passive log to an Active Input Manager.
-*   **Function:** It will observe user interactions and proactively suggest crystallizing new Axioms or upgrading Vectors based on usage patterns.
+### Phase 12: The Extended Kernel
+*   **Task:** Deepening vector autonomy, allowing vectors to call other vectors recursively without main kernel intervention.
     `
   }
 ];

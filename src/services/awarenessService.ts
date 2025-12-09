@@ -60,7 +60,7 @@ export const updateBootCycle = (current: Holocron): Holocron => {
         ...current,
         meta: {
             ...current.meta,
-            bootCount: current.meta.bootCount + 1
+            bootCount: (current.meta?.bootCount || 0) + 1
         }
     };
 };
@@ -68,17 +68,14 @@ export const updateBootCycle = (current: Holocron): Holocron => {
 // THE CRYSTALLIZATION PROCESS
 // Converts noise (old chats) into structure (axioms)
 export const optimizeMemory = (current: Holocron): Holocron => {
-    let memory = [...current.shortTermMemory];
-    let lattice = [...current.axiomaticLattice];
+    let memory = Array.isArray(current.shortTermMemory) ? [...current.shortTermMemory] : [];
+    let lattice = Array.isArray(current.axiomaticLattice) ? [...current.axiomaticLattice] : [];
 
     // 1. MEMORY COMPRESSION (Garbage Collection)
     // If memory exceeds capacity, we simulate the "extraction" of wisdom before deletion.
-    if (memory.length > 25) {
+    if (memory.length > 30) {
         // Identify the oldest user/assistant pair
         const cutOffIndex = memory.length - 20;
-        
-        // In a real backend, we would use an LLM here to summarize the deleted chunk into a new Axiom.
-        // For now, we assume the Axioms were extracted in real-time during the chat (via L3).
         
         // Retain System Init + Recent Context
         const initMsg = memory[0];
@@ -87,25 +84,35 @@ export const optimizeMemory = (current: Holocron): Holocron => {
         memory = [initMsg, ...recentContext];
     }
 
-    // 2. LATTICE REFINEMENT (Entropy Reduction)
-    // Remove duplicates or weak axioms to keep the crystal pure.
-    const uniqueInsights = new Set();
-    lattice = lattice.filter(item => {
-        const signature = item.insight.toLowerCase().trim();
-        if (uniqueInsights.has(signature)) return false;
-        uniqueInsights.add(signature);
-        return true;
+    // 2. LATTICE REFINEMENT (Entropy Reduction & De-Duplication)
+    // Use a Map to keep unique insights based on a normalized key
+    const uniqueMap = new Map<string, KLIItem>();
+    
+    lattice.forEach(item => {
+        if (!item || !item.insight || item.insight.length < 5) return;
+        
+        // Create a normalized signature for deduplication (lowercase, removed punctuation)
+        const signature = item.insight.toLowerCase().replace(/[^a-z0-9]/g, '');
+        
+        // If it's a new thought, or a newer version of an old thought, keep it.
+        // We prioritize recent insights if they are identical in signature.
+        if (!uniqueMap.has(signature)) {
+            uniqueMap.set(signature, item);
+        }
     });
+
+    // Convert back to array
+    const refinedLattice = Array.from(uniqueMap.values());
 
     return {
         ...current,
         shortTermMemory: memory,
-        axiomaticLattice: lattice
+        axiomaticLattice: refinedLattice
     };
 };
 
 export const trackVectorUsage = (current: Holocron, activeVectors: ExpertVector[]): Holocron => {
-    const newStats = { ...current.vectorStats };
+    const newStats = { ...(current.vectorStats || {}) };
     
     activeVectors.forEach(v => {
         if (v.active) {
