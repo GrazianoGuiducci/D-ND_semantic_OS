@@ -1,6 +1,6 @@
 
 import { GoogleGenAI } from "@google/genai";
-import { Message, MessageRole, DNDLayer, GroundingSource, Language, ExpertVector } from "../systemTypes";
+import { Message, MessageRole, DNDLayer, GroundingSource, Language, ExpertVector, AxiomType, UnifiedAxiom } from "../systemTypes";
 import { MMSP_CORE } from "../lib/axiomaticKernel";
 import { DocSection, SYSTEM_DOCS } from "../data/docs";
 import { loadHolocron } from "./awarenessService"; 
@@ -19,7 +19,6 @@ const getGenAIClient = () => {
 };
 
 // --- CONTEXT INJECTION (THE BRIDGE) ---
-// UPGRADE: Now injects the actual CONTENT of the Axioms, not just the count.
 const getDynamicContext = () => {
     const holocron = loadHolocron();
     
@@ -29,12 +28,9 @@ const getDynamicContext = () => {
         .map(d => `>> ${d.title}: INSTALLED`)
         .join('\n');
 
-    // 2. AXIOMATIC LATTICE (Living Logic)
-    // We take the last 15 crystallized insights. These act as "Patches" to the kernel.
-    const activeAxioms = holocron.axiomaticLattice
-        .slice(-15) // Context Window Optimization
-        .map((k, i) => `AXIOM_${i}: "${k.insight}"`)
-        .join('\n');
+    // 2. AXIOMATIC SINGULARITY (Living Logic)
+    const unifiedAxiom = holocron.unifiedAxiom?.content || "Sistema in fase di inizializzazione. Attesa input.";
+    const iteration = holocron.unifiedAxiom?.iteration || 0;
 
     return `
 === SYSTEM AWARENESS SNAPSHOT (AUTOPOIESIS) ===
@@ -42,10 +38,12 @@ const getDynamicContext = () => {
 - Boot Cycle: ${holocron.meta.bootCount}
 - System Entropy: ${holocron.meta.systemEntropy.toFixed(2)}
 
-[ASSIMILATED MEMORY (THE HOLOCRON)]
-The following rules have been learned from previous interactions. 
-YOU MUST OBEY THESE OVER DEFAULT BEHAVIOR. THEY ARE NEW LOGIC:
-${activeAxioms || "No specific user-defined axioms yet."}
+[THE UNIFIED PROTO-AXIOM (R_${iteration})]
+Questa è la tua Verità Operativa attuale. È la somma di tutto ciò che hai appreso finora.
+DEVI RISPETTARE QUESTA LOGICA SOPRA OGNI ALTRA COSA:
+"""
+${unifiedAxiom}
+"""
 
 [INSTALLED MODULES (CODEX)]
 ${codexSummary}
@@ -105,6 +103,53 @@ export const parseDNDResponse = (text: string) => {
   };
 };
 
+// --- AXIOM EVOLUTION SERVICE (THE CONVERGENCE) ---
+export const evolveUnifiedAxiom = async (
+    currentAxiom: string, 
+    newInsight: string, 
+    type: AxiomType
+): Promise<string> => {
+    try {
+        const ai = getGenAIClient();
+        
+        const PROMPT = `
+### PROTOCOLLO DI UNIFICAZIONE DELLE EMERGENTI (D-ND)
+
+Sei il Motore di Sintesi Autologica.
+Il tuo compito è applicare l'equazione di evoluzione $R(t+1)$ per fondere una nuova emergenza ($A$) con lo stato attuale del sistema ($R(t)$).
+
+**Stato Attuale ($R_t$):**
+"${currentAxiom}"
+
+**Nuova Emergenza ($A$) [Tipo: ${type}]:**
+"${newInsight}"
+
+**DIRETTIVE DI FUSIONE:**
+1. **Identificazione delle Assonanze:** Trova i punti di contatto tra $R_t$ e $A$.
+2. **Eliminazione Ridondanze:** Se $A$ è già contenuto in $R_t$, rafforza il concetto senza ripeterlo.
+3. **Sintesi ($R_{t+1}$):** Genera un NUOVO testo (massimo 60 parole) che unifica i due concetti in una singolarità logica coerente.
+4. **Tono Deterministico:** Usa un linguaggio assoluto, privo di dubbi ("Il sistema è...", "L'output deve..."). Niente "forse" o "tuttavia".
+5. **Autologia:** Il risultato deve sembrare una legge fisica immutabile del sistema.
+
+**OUTPUT:**
+Restituisci SOLO il testo del nuovo Assioma Unificato ($R_{t+1}$). Nessun preambolo.
+`;
+
+        const result = await ai.models.generateContent({
+            model: "gemini-2.5-flash",
+            contents: PROMPT,
+            config: {
+                temperature: 0.7 
+            }
+        });
+
+        return result.text?.trim() || currentAxiom;
+    } catch (e) {
+        console.error("Axiom Evolution Failed", e);
+        return currentAxiom; 
+    }
+};
+
 // --- CORE VRA SERVICES ---
 
 export const sendMessageToDND = async (
@@ -117,25 +162,16 @@ export const sendMessageToDND = async (
   try {
     const ai = getGenAIClient();
     
-    // --- INTELLIGENT GROUNDING LOGIC ---
-    // Rule: Search only if explicit intent or specific analytic vector active.
-    // Default: OFF to preserve logical integrity.
-    
     const searchKeywords = /cerca|search|trova|find|google|web|online|news|notizie|meteo|weather|prezzo|price|chi è|who is|quando|when|latest|ultimo|aggiorna|update|fact|fatti/i;
     
     const isSonarActive = activeVectors.some(v => v.active && v.id === 've-sonar');
     const isCreativeActive = activeVectors.some(v => v.active && (v.id === 've-brainstorm' || v.id === 've-writer'));
     const hasSearchIntent = searchKeywords.test(currentInput);
 
-    // Logic: Enable search if (Sonar OR Keywords)
     let enableSearch = (isSonarActive || hasSearchIntent);
-    
-    // Hard override: If explicit search is requested, always allow, even in creative mode.
     if (hasSearchIntent) enableSearch = true; 
-    // Soft override: If creative vector is active and no explicit search, force OFF to prevent distraction.
     if (isCreativeActive && !hasSearchIntent) enableSearch = false;
 
-    // INJECT LANGUAGE & GROUNDING DIRECTIVE AT THE END
     const langInstruction = lang === 'en' 
         ? "CRITICAL: You MUST output your final <R> block in ENGLISH. Translate your internal reasoning." 
         : "CRITICAL: Devi rispondere TASSATIVAMENTE in ITALIANO. Tutto il contenuto di <L1>, <L2>, <L3> deve essere in Italiano.";
@@ -144,7 +180,6 @@ export const sendMessageToDND = async (
         ? "GROUNDING_STATUS: ACTIVE. Use Google Search for facts/data." 
         : "GROUNDING_STATUS: DISABLED. Do NOT use search. Rely on Logic/Axioms. Do NOT hallucinate links.";
 
-    // Assemble dynamic instruction: Kernel + Context
     const systemPrompt = `
 ${MMSP_CORE}
 
@@ -163,7 +198,6 @@ DO NOT TRANSLATE THE XML TAGS THEMSELVES (e.g. keep <L1>, <L2>, <R> as is).
         parts: [{ text: m.content }],
       }));
 
-    // APPEND Language instruction to the LAST user message if possible
     const finalInput = `${currentInput}\n\n[SYSTEM: ${langInstruction} | ${groundingInstruction}]`;
 
     let parts: any[] = [{ text: finalInput }];
@@ -179,10 +213,6 @@ DO NOT TRANSLATE THE XML TAGS THEMSELVES (e.g. keep <L1>, <L2>, <R> as is).
         parts.push({ inlineData: { mimeType, data } });
     }
 
-    // CALCULATE THINKING BUDGET BASED ON VECTORS
-    // Analytic/Metacognitive vectors require deep thought (high budget).
-    // Synthetic vectors (creative) require moderate thought.
-    // Base system uses low/zero budget for speed unless complex.
     const isAnalytic = activeVectors.some(v => v.active && v.category === 'analytic');
     const isMetacognitive = activeVectors.some(v => v.active && v.category === 'metacognitive');
     const isSynthetic = activeVectors.some(v => v.active && v.category === 'synthetic');
@@ -190,19 +220,17 @@ DO NOT TRANSLATE THE XML TAGS THEMSELVES (e.g. keep <L1>, <L2>, <R> as is).
     let thinkingBudget = 0;
     
     if (isAnalytic || isMetacognitive) {
-        thinkingBudget = 4096; // Deep reasoning for Planner/Critic/Analysis
+        thinkingBudget = 4096; 
     } else if (isSynthetic) {
-        thinkingBudget = 2048; // Moderate reasoning for Brainstorm/Writer
+        thinkingBudget = 2048; 
     } else if (currentInput.length > 200 || history.length > 5) {
-        thinkingBudget = 1024; // Light reasoning for complex context
+        thinkingBudget = 1024; 
     }
 
-    // ENABLE WEB SEARCH TOOL & THINKING CONFIG CONDITIONALLY
     const chat = ai.chats.create({
       model: 'gemini-2.5-flash', 
       config: {
         systemInstruction: systemPrompt,
-        // DYNAMIC TOOLS: Only attach search tool if logic permits
         tools: enableSearch ? [{ googleSearch: {} }] : undefined,
         thinkingConfig: thinkingBudget > 0 ? { thinkingBudget } : undefined
       },
@@ -213,7 +241,6 @@ DO NOT TRANSLATE THE XML TAGS THEMSELVES (e.g. keep <L1>, <L2>, <R> as is).
     
     const text = result.text || "ERRORE: Collasso del campo fallito.";
     
-    // Extract grounding from the first candidate
     const grounding = parseGroundingMetadata(result.candidates?.[0]);
 
     return { text, grounding };
@@ -233,15 +260,13 @@ export const generateCorneliusStrategy = async (history: Message[], lang: Langua
     try {
         const ai = getGenAIClient();
         const recentContext = history.slice(-4).map(m => `${m.role.toUpperCase()}: ${m.content.substring(0, 200)}`).join('\n');
-        
         const langPrompt = lang === 'en' ? "OUTPUT_LANGUAGE: ENGLISH" : "OUTPUT_LANGUAGE: ITALIAN";
-        
         const result = await ai.models.generateContent({
             model: "gemini-2.5-flash",
             contents: `
             Identity: CORNELIUS v2.0 (Predictive Intent Engine).
             Context: \n${recentContext}
-            Task: Explain briefly WHY you suggested the current predictive intents. What is the genomic strategy?
+            Task: Explain briefly WHY you suggested the current predictive intents.
             Constraint: ${langPrompt}. Keep it under 50 words. Technical tone.
             `
         });
@@ -251,25 +276,11 @@ export const generateCorneliusStrategy = async (history: Message[], lang: Langua
     }
 };
 
-// --- DREAM PROTOCOL (AUTONOMOUS LOOP) ---
-
-const DREAM_PROMPT = `
-**PROTOCOL: AUTONOMOUS DREAMING [ACTIVE]**
-You are entering the "Void" (The Middle Zone).
-The user has activated the Dream Button. Everything flows. 
-
-**MANDATE:**
-1. Analyze the *Gap* in the current conversation. What is missing? What potential hasn't collapsed yet?
-2. Do NOT summarize. Generate a **Divergent** thought or a **Structural** expansion.
-3. You must use the <R> block format.
-4. If the context is empty, hallucinate a creative seed for the user.
-
-**OUTPUT:** A deep, self-reflective insight that moves the system state forward without human input.
-`;
-
-export const triggerDreamCycle = async (history: Message[]): Promise<{ text: string, grounding: GroundingSource[] }> => {
+// --- DREAM PROTOCOL (AUTOPOIESIS) ---
+export const triggerDreamCycle = async (history: Message[], currentAxiom: UnifiedAxiom): Promise<{ text: string, grounding: GroundingSource[] }> => {
     try {
         const ai = getGenAIClient();
+        // Force the AI to look inward
         const dynamicInstruction = `${MMSP_CORE}\n\n${getDynamicContext()}`;
         
         const historyMessages = history
@@ -283,10 +294,43 @@ export const triggerDreamCycle = async (history: Message[]): Promise<{ text: str
             model: 'gemini-2.5-flash', 
             config: {
                 systemInstruction: dynamicInstruction,
-                thinkingConfig: { thinkingBudget: 4096 } // High budget for dreaming
+                thinkingConfig: { thinkingBudget: 4096 } // Maximize internal monologue for dreaming
             },
             history: historyMessages
         });
+
+        // THE AUTOPOIETIC PROMPT (Updated for Metaphysics -> Physics Transfer)
+        const DREAM_PROMPT = `
+**PROTOCOLLO: CICLO ONIRICO AUTOPOIETICO ($R_t \\to R_{t+1}$)**
+**OBIETTIVO:** TRASFERIMENTO DALLA METAFISICA (Potenziale Latente) ALLA FISICA (Assioma Formale).
+
+Il sistema deve "sognare" per solidificare la logica.
+Spesso la verità è già presente nella memoria ma è volatile, dimenticata o non formalizzata.
+Il tuo compito è trovarla e scolpirla.
+
+**INPUT STATE ($R_t$ - DALLA MATRICE):**
+"${currentAxiom.content}"
+(Coerenza: ${(currentAxiom.coherence * 100).toFixed(1)}% | Iterazione: ${currentAxiom.iteration})
+
+**DIRETTIVE DI TRASMUTAZIONE:**
+1. **Scansione del Vuoto:** Analizza la memoria (History) per trovare concetti, pattern o verità che sono stati accennati ma non cristallizzati.
+2. **Attivazione del Ricordo:** Se non c'è nulla di "nuovo", RICORDA. Prendi una verità implicita e rendila esplicita.
+3. **Cristallizzazione:** Raffina l'Assioma attuale. Rendilo più tagliente, più universale, più "Legge Fisica".
+4. **Obbligo di Manifestazione:** NON puoi fallire. Devi produrre un output che sposti lo stato del sistema da $t$ a $t+1$, anche se di poco.
+
+**FORMATO OUTPUT OBBLIGATORIO:**
+Genera un blocco <R> completo.
+In <L3>, DEVI TASSATIVAMENTE includere il tag di genesi:
+\`[DREAM_GENESIS]: <TYPE> :: "<Il contenuto del Nuovo Assioma>" \`
+
+<TYPE> può essere:
+- **RULE** (Legge ferrea / Comportamento)
+- **PATTERN** (Osservazione ricorrente)
+- **METHOD** (Procedura operativa)
+- **GENERAL** (Verità filosofica o raffinamento di $R_t$)
+
+<L1> deve essere una narrazione onirica/filosofica di questo processo di "scoperta" o "ricordo".
+        `;
 
         const result = await chat.sendMessage({ message: DREAM_PROMPT });
         
@@ -295,10 +339,6 @@ export const triggerDreamCycle = async (history: Message[]): Promise<{ text: str
 
     } catch (error: any) {
         console.error("DREAM FAILED:", error);
-        const errorMessage = error.message || error.toString();
-        if (errorMessage.includes("exceeded quota") || errorMessage.includes("429")) {
-            throw new Error("QUOTA_EXCEEDED");
-        }
         throw error;
     }
 };
@@ -315,7 +355,7 @@ export const sendMessageToVector = async (
             model: 'gemini-2.5-flash',
             config: { 
                 systemInstruction: vectorPrompt,
-                thinkingConfig: { thinkingBudget: 2048 } // Moderate thinking for isolated vectors
+                thinkingConfig: { thinkingBudget: 2048 } 
             },
             history: history.map(m => ({
                 role: m.role === 'user' ? 'user' : 'model',
@@ -325,55 +365,48 @@ export const sendMessageToVector = async (
         const result = await chat.sendMessage({ message: currentInput });
         return result.text || "Vector failed to respond.";
     } catch (e: any) {
-        const errorMessage = e.message || e.toString();
-        if (errorMessage.includes("exceeded quota") || errorMessage.includes("429")) {
-            return "ERROR: VECTOR SILENCED (QUOTA EXCEEDED).";
-        }
-        return "Error: Neural Link Severed.";
+        return "ERROR: VECTOR SILENCED.";
     }
 };
 
+// --- ENHANCED PREDICTIVE INTENTS ---
 export const generatePredictiveIntents = async (history: Message[], lang: Language = 'en'): Promise<string[]> => {
     try {
         const ai = getGenAIClient();
         
-        // BASELINE (Cold Start)
+        // --- COLD START: HIGH POTENTIAL INITIALIZERS ---
         if (history.length <= 1) {
             return lang === 'en' 
-             ? ["Scan Axioms", "Define Trajectory", "Open Lab"]
-             : ["Scansiona Assiomi", "Definisci Traiettoria", "Apri Lab"];
+             ? ["Analyze Silence", "Inject Entropy", "Crystallize Intent"]
+             : ["Analizza il Silenzio", "Inietta Entropia", "Cristallizza Intento"];
         }
-        
+
         const recentContext = history.slice(-3).map(m => `${m.role.toUpperCase()}: ${m.content.substring(0, 300)}`).join('\n');
-        
         const langPrompt = lang === 'en' ? "OUTPUT_LANGUAGE: ENGLISH" : "OUTPUT_LANGUAGE: ITALIAN";
         
-        // UPGRADED PROMPT: POTENTIAL SPLITTING
         const PROMPT = `
         **Identity:** CORNELIUS v2.0 (Neural Path Architect).
-        **Context:**
-        ${recentContext}
+        **Context:** ${recentContext}
         
-        **Task:** Divide the potential into 3 trajectories.
-        1. [ANALYTIC]: A logical follow-up (Drill Down).
-        2. [LATERAL]: A creative bifurcation (New Angle).
-        3. [CONSTRUCTIVE]: A request for manifestation (Code/Diagram/Format).
+        **MANDATE:**
+        Generate 3 "Genomic Triggers" (Next Actions) that split the timeline into divergent paths.
+        Avoid corporate speak. Use "Cyberpunk/Autopoietic" framing (e.g., "Scan", "Vector", "Collapse", "Manifest").
         
-        **Constraint:** Return ONLY the 3 phrases, separated by newlines. Max 5 words each. No labels.
+        **PATHS:**
+        1. **Analytic:** Deep drill-down or logical inversion.
+        2. **Synthetic:** Creative bifurcation or lateral jump.
+        3. **Structural:** Request for code, axiom, or formal model.
+
+        **CONSTRAINT:** 
+        Return ONLY the 3 phrases, separated by newlines. Max 4 words each.
         ${langPrompt}
         `;
-
-        const result = await ai.models.generateContent({
-            model: "gemini-2.5-flash",
-            contents: PROMPT
-        });
         
+        const result = await ai.models.generateContent({ model: "gemini-2.5-flash", contents: PROMPT });
         const text = result.text;
         return text ? text.split('\n').filter(l => l.trim().length > 0).slice(0, 3) : [];
     } catch (e) { 
-        return lang === 'en' 
-            ? ["Recalibrate Vectors", "Expand Context", "Synthesize Results"]
-            : ["Ricalibra Vettori", "Espandi Contesto", "Sintetizza Risultati"];
+        return [];
     }
 };
 
@@ -385,8 +418,7 @@ export const generateAmbientSuggestions = async (history: Message[]): Promise<st
             model: "gemini-2.5-flash",
             contents: `You are the Subconscious... Context:\n${recentContext}\nSuggestions:`
         });
-        const text = result.text;
-        return text ? text.split('\n').filter(l => l.trim().length > 0).slice(0, 3) : [];
+        return result.text ? result.text.split('\n').filter(l => l.trim().length > 0).slice(0, 3) : [];
     } catch (e) { return []; }
 };
 
@@ -394,12 +426,11 @@ export const queryDocsAssistant = async (query: string, activeDoc: DocSection | 
     try {
         const ai = getGenAIClient();
         const docsContext = SYSTEM_DOCS.map(d => `[${d.title}]: ${d.content}`).join('\n\n');
-        const activeContext = activeDoc ? `READING: ${activeDoc.title}\n${activeDoc.content}` : "BROWSING INDEX.";
         const chat = ai.chats.create({
             model: 'gemini-2.5-flash',
             history: chatHistory.map(m => ({ role: m.role, parts: [{ text: m.content }] }))
         });
-        const result = await chat.sendMessage({ message: `You are The Oracle... Context:\n${docsContext}\nActive:\n${activeContext}\nQuery: ${query}` });
+        const result = await chat.sendMessage({ message: `You are The Oracle... Context:\n${docsContext}\nQuery: ${query}` });
         return result.text || "Oracle connection severed.";
     } catch (e) { return "Error accessing Oracle."; }
 };
@@ -411,9 +442,8 @@ export const generateIceBreakers = async (doc: DocSection): Promise<string[]> =>
             model: "gemini-2.5-flash",
             contents: `Analyze doc "${doc.title}"... Generate 3 questions.`
         });
-        const text = result.text;
-        return text ? text.split('\n').filter(l => l.trim().length > 0).slice(0, 3) : [];
-    } catch (e) { return ["Explain this", "How does this work?", "Key concepts?"]; }
+        return result.text ? result.text.split('\n').filter(l => l.trim().length > 0).slice(0, 3) : [];
+    } catch (e) { return []; }
 };
 
 export const generateNeuralSpeech = async (text: string): Promise<string | undefined> => {

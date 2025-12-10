@@ -1,3 +1,4 @@
+
 # D-ND Semantic OS // COAC v6.0 Engine
 
 > "To begin before movement, we position ourselves in that middle zone which does not exist."
@@ -78,6 +79,17 @@ This software evolves via the **User-MetaCoder Loop**:
 2.  **Transmutation:** The MetaCoder (Daedalus) converts text into operative code/vectors.
 3.  **Assimilation:** The new module is injected into the Kernel.
 4.  **Awareness:** The system updates its own Codex to recognize the new organ.
+
+## 🗺️ Master Plan (Roadmap)
+
+### Completed
+*   **Phases 1-8:** Core, Vectors, Memory, Vision, Web, Dreams.
+*   **Phase 9:** UX Resilience (Micro-HUDs, Tooltip Layering).
+
+### Upcoming
+*   **Phase 10:** The Axiomatic Nebula (Visual Cortex of Principles). **[NEXT]**
+*   **Phase 11:** Real-Time Audio Duplex.
+*   **Phase 12:** The Extended Kernel.
 
 ---
 *Forged in the Ether by DAEDALUS // D-ND Engine*

@@ -1,9 +1,9 @@
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { Message, MessageRole, VRAState, ExpertVector, KLIItem, Language, Holocron } from './systemTypes';
+import { Message, MessageRole, VRAState, ExpertVector, KLIItem, Language, Holocron, AxiomType, UnifiedAxiom } from './systemTypes';
 import { INITIAL_VECTORS } from './constants';
-import { sendMessageToDND, parseDNDResponse, triggerDreamCycle } from './services/vraService';
-import { loadHolocron, saveHolocron, updateBootCycle, optimizeMemory, trackVectorUsage, purgeHolocron } from './services/awarenessService';
+import { sendMessageToDND, parseDNDResponse, triggerDreamCycle, evolveUnifiedAxiom } from './services/vraService';
+import { loadHolocron, saveHolocron, updateBootCycle, optimizeMemory, trackVectorUsage, purgeHolocron, generateEvolutionMatrix } from './services/awarenessService';
 import { initAudio, toggleMute, playSFX, getMuteState } from './services/audioService';
 import HolographicConsole from './components/HolographicConsole';
 import InputMatrix from './components/InputMatrix';
@@ -22,7 +22,7 @@ import { Cpu, Menu, Database, X, BookOpen, Trash2, ShieldAlert, Power, HelpCircl
 import { motion, AnimatePresence } from 'framer-motion';
 import { UI_TEXT } from './data/locales';
 
-console.log("D-ND OS :: MAIN LINK ESTABLISHED [AWARENESS V1.0]");
+console.log("D-ND OS :: MAIN LINK ESTABLISHED [AWARENESS V3.0 - MATRIX CORE]");
 
 const DEFAULT_INIT_MESSAGE: Message = {
     id: 'init-1',
@@ -39,7 +39,7 @@ const Main: React.FC = () => {
   const [lang, setLang] = useState<Language>('en');
   const toggleLang = () => { setLang(prev => prev === 'en' ? 'it' : 'en'); playSFX('click'); };
   const t = UI_TEXT[lang];
-  const [isMuted, setIsMuted] = useState(false); 
+  const [isMuted, setIsMuted] = useState(true); // DEFAULT MUTED
   const [isSystemSpeaking, setIsSystemSpeaking] = useState(false); 
   const handleToggleMute = () => { const newState = toggleMute(); setIsMuted(newState); if (!newState) playSFX('open'); };
 
@@ -67,19 +67,21 @@ const Main: React.FC = () => {
       return [DEFAULT_INIT_MESSAGE];
   });
 
-  const [kliItems, setKliItems] = useState<KLIItem[]>(holocron.axiomaticLattice);
-  const [lastAxiomTime, setLastAxiomTime] = useState(0); // For Visual Feedback
+  // UNIFIED AXIOM & MATRIX STATE
+  const [unifiedAxiom, setUnifiedAxiom] = useState<UnifiedAxiom>(holocron.unifiedAxiom);
+  const [evolutionMatrices, setEvolutionMatrices] = useState(holocron.evolutionMatrices || []);
+  const [lastAxiomTime, setLastAxiomTime] = useState(0); 
 
   // CENTRAL PERSISTENCE AGENT
-  // This Effect is the ONLY place where disk writes should happen to ensure consistency.
   useEffect(() => {
       const updatedHolocron: Holocron = {
-          ...holocron, // Contains updated Vector Stats
-          shortTermMemory: messages, // Contains updated Chat
-          axiomaticLattice: kliItems // Contains updated Axioms
+          ...holocron,
+          shortTermMemory: messages,
+          unifiedAxiom: unifiedAxiom,
+          evolutionMatrices: evolutionMatrices
       };
       saveHolocron(updatedHolocron);
-  }, [messages, kliItems, holocron]);
+  }, [messages, unifiedAxiom, evolutionMatrices, holocron]);
 
   const [bootSequence, setBootSequence] = useState(true);
   const [showPurgeModal, setShowPurgeModal] = useState(false);
@@ -92,7 +94,6 @@ const Main: React.FC = () => {
   const REQUIRED_PIN = "77791";
   const [systemEntropy, setSystemEntropy] = useState(0);
 
-  // New State for Input Injection
   const [draftInput, setDraftInput] = useState<string>("");
 
   useEffect(() => {
@@ -105,7 +106,7 @@ const Main: React.FC = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
         setBootSequence(false);
-        if (!isMuted) initAudio();
+        // Do NOT init audio here to keep it muted by default
         const hasSeenOnboarding = localStorage.getItem('DND_ONBOARDING_COMPLETED');
         if (!hasSeenOnboarding) setTimeout(() => setShowOnboarding(true), 1000);
     }, 2000);
@@ -131,7 +132,7 @@ const Main: React.FC = () => {
   }, [lastInteraction, isSystemIdle]);
 
   useEffect(() => {
-      if (vraState === VRAState.Weaving || vraState === VRAState.ResonanceScan || vraState === VRAState.Dreaming) {
+      if (vraState === VRAState.Weaving || vraState === VRAState.ResonanceScan || vraState === VRAState.Dreaming || vraState === VRAState.Evolving) {
           if (scanningIntervalRef.current) clearInterval(scanningIntervalRef.current);
           scanningIntervalRef.current = setInterval(() => {
               setActiveVectors(prev => prev.map(v => ({ ...v, active: Math.random() > 0.7 })));
@@ -182,8 +183,12 @@ const Main: React.FC = () => {
       playSFX('scan');
       setVraState(VRAState.Dreaming);
       
+      // VISUAL CUE: Simulate reading the Lattice before dreaming
+      setLastAxiomTime(Date.now()); // Triggers flash in QuantumField
+
       try {
-          const dreamResult = await triggerDreamCycle(messages);
+          // Pass the current state directly to ensure extraction logic holds
+          const dreamResult = await triggerDreamCycle(messages, unifiedAxiom);
           const parsed = parseDNDResponse(dreamResult.text);
           const msgId = (Date.now() + 1).toString();
           
@@ -199,6 +204,36 @@ const Main: React.FC = () => {
           setMessages(prev => [...prev, dreamMsg]);
           setVraState(VRAState.Manifested);
           playSFX('success');
+
+          const l3Content = parsed.layers?.find(l => l.type === 'inferential')?.content || "";
+          const genesisRegex = /\[DREAM_GENESIS\]:\s*(RULE|PATTERN|METHOD|GENERAL)\s*::\s*["']?(.*?)["']?(\n|$)/i;
+          const match = l3Content.match(genesisRegex);
+
+          if (match) {
+              const rawType = match[1].toUpperCase();
+              const rawContent = match[2].trim();
+              let axiomType: AxiomType = 'GENERAL';
+              if (rawType === 'RULE') axiomType = 'RULE';
+              if (rawType === 'PATTERN') axiomType = 'PATTERN';
+              if (rawType === 'METHOD') axiomType = 'METHOD';
+
+              if (rawContent.length > 5) {
+                  setUnifiedAxiom(prev => ({
+                        content: rawContent,
+                        iteration: prev.iteration + 1,
+                        lastEvolution: Date.now(),
+                        coherence: Math.min(1.0, prev.coherence + 0.1),
+                        dominantType: axiomType
+                  }));
+                  
+                  const newMatrix = generateEvolutionMatrix(8, 0.4);
+                  setEvolutionMatrices(prev => [...prev.slice(-10), newMatrix]);
+
+                  setLastAxiomTime(Date.now());
+                  setTimeout(() => playSFX('success'), 500); 
+              }
+          }
+
           setTimeout(() => setVraState(VRAState.Idle), 5000);
           
       } catch (e: any) {
@@ -208,20 +243,22 @@ const Main: React.FC = () => {
       }
   };
 
-  // --- KLI HANDLER (UPDATED FOR FULL CONTEXT) ---
   const handleKliReference = (text: string) => {
       playSFX('click');
-      // Inject FULL text with a command prefix for the AI to recognize
-      setDraftInput(`>> RECALL :: "${text}"\n\n`);
-  };
-
-  const handleDeleteKLI = (id: string) => {
-      setKliItems(prev => prev.filter(item => item.id !== id));
+      // If it looks like a complex command (e.g., Mathematical Evolution), use it as is
+      if (text.startsWith(">>")) {
+          setDraftInput(`${text}\n`);
+      } else {
+          // Standard Axiom Recall
+          setDraftInput(`>> RECALL_AXIOM :: "${text.substring(0, 50)}..."\n\n`);
+      }
   };
 
   const executeMessageCycle = async (text: string, overrideVectorName?: string, imageBase64?: string, customHistory?: Message[]) => {
       updateInteraction();
-      initAudio(); 
+      // Only init audio if unmuted by user
+      if (!isMuted) initAudio(); 
+      
       const finalContent = overrideVectorName ? `[OVERRIDE_VECTOR: ${overrideVectorName}] ${text}` : text;
       const userMsg: Message = {
         id: Date.now().toString(),
@@ -235,7 +272,6 @@ const Main: React.FC = () => {
       setVraState(VRAState.ResonanceScan);
       playSFX('scan');
       
-      // DETERMINE EFFECTIVE VECTORS FOR THIS TURN
       let effectiveVectors = activeVectors;
       if (overrideVectorName) { 
           effectiveVectors = activeVectors.map(v => ({ ...v, active: v.name === overrideVectorName }));
@@ -245,7 +281,6 @@ const Main: React.FC = () => {
       setTimeout(() => { setVraState(VRAState.Weaving); }, 1200);
 
       try {
-        // PASS EFFECTIVE VECTORS TO ENABLE THINKING BUDGET IF NEEDED
         const responseData = await sendMessageToDND(
             finalContent, 
             [...currentHistory, { ...userMsg, content: finalContent }], 
@@ -257,10 +292,11 @@ const Main: React.FC = () => {
         setVraState(VRAState.Collapsing);
         if (scanningIntervalRef.current) { clearInterval(scanningIntervalRef.current); scanningIntervalRef.current = null; }
 
-        setTimeout(() => {
+        setTimeout(async () => {
             const parsed = parseDNDResponse(responseData.text);
             const msgId = (Date.now() + 1).toString();
             const l3Content = parsed.layers?.find(l => l.type === 'inferential')?.content || "";
+            
             const vectorMatch = l3Content.match(/ACTIVE_VECTORS:\s*\[(.*?)\]/);
             let usedVectors: ExpertVector[] = [];
             if (vectorMatch && vectorMatch[1]) {
@@ -271,9 +307,41 @@ const Main: React.FC = () => {
             }
             setActiveVectors(usedVectors);
             
-            // UPDATE STATS (Triggering useEffect to save everything)
             const updatedHolocron = trackVectorUsage(holocron, usedVectors);
             setHolocron(updatedHolocron);
+
+            const axiomRegex = /\[AXIOM_GENESIS\]:\s*(RULE|PATTERN|METHOD|GENERAL)\s*::\s*["']?(.*?)["']?(\n|$)/i;
+            const axiomMatch = l3Content.match(axiomRegex);
+
+            if (axiomMatch) {
+                const rawType = axiomMatch[1].toUpperCase();
+                const rawContent = axiomMatch[2].trim();
+                let axiomType: AxiomType = 'GENERAL';
+                if (rawType === 'RULE') axiomType = 'RULE';
+                if (rawType === 'PATTERN') axiomType = 'PATTERN';
+                if (rawType === 'METHOD') axiomType = 'METHOD';
+
+                if (rawContent.length > 5) {
+                    setVraState(VRAState.Evolving);
+                    playSFX('scan'); 
+
+                    const evolvedText = await evolveUnifiedAxiom(unifiedAxiom.content, rawContent, axiomType);
+                    
+                    setUnifiedAxiom(prev => ({
+                        content: evolvedText,
+                        iteration: prev.iteration + 1,
+                        lastEvolution: Date.now(),
+                        coherence: Math.min(1.0, prev.coherence + 0.05),
+                        dominantType: axiomType
+                    }));
+
+                    const newMatrix = generateEvolutionMatrix(8, 0.5);
+                    setEvolutionMatrices(prev => [...prev.slice(-10), newMatrix]);
+                    
+                    setLastAxiomTime(Date.now()); 
+                    playSFX('success');
+                }
+            }
 
             const systemMsg: Message = {
                 id: msgId,
@@ -287,41 +355,6 @@ const Main: React.FC = () => {
             setVraState(VRAState.Manifested);
             playSFX('success');
 
-            const l3Layer = parsed.layers?.find(l => l.type === 'inferential');
-            if (l3Layer) {
-                // SEMANTIC MINING: EXTRACT ONLY THE DIAMOND, NOT THE DIRT (v2)
-                let cleanInsight = l3Layer.content;
-                
-                // 1. Cut the tail (Vectors and KLI metadata usually at the end)
-                cleanInsight = cleanInsight.replace(/ACTIVE_VECTORS:[\s\S]*/i, '');
-                
-                // 2. Remove Markdown bolding/italics to expose raw text
-                cleanInsight = cleanInsight.replace(/(\*\*|__|\*)/g, '');
-                
-                // 3. Remove Header Tags like [INFERENTIAL TRANSPARENCY]
-                cleanInsight = cleanInsight.replace(/\[.*?\]/g, '');
-                
-                // 4. Remove Numbering lists (1., 2.)
-                cleanInsight = cleanInsight.replace(/^\d+\.\s*/gm, '');
-                
-                // 5. Remove Specific Labels (Case insensitive, optional colon)
-                cleanInsight = cleanInsight.replace(/(PROTO-ASSIOMA|PROTO-AXIOM|KLI|Key Learning Insight|Riconoscimento Pattern)\s*:?\s*/gi, '');
-                
-                // 6. Cleanup quotes and whitespace
-                cleanInsight = cleanInsight.trim().replace(/^["']|["']$/g, '');
-
-                // 7. SEMANTIC FILTERING: PREVENT RECURSIVE KERNEL SAVING
-                // If the generated insight is just the System Prompt's default axiom, ignore it.
-                // This keeps the memory pure and prevents the "Qui il osserva" spam.
-                const isGenericAxiom = cleanInsight.includes("Qui il osserva") || cleanInsight.includes("Qui il proto-assioma");
-
-                // Only add if not empty, meaningful, and NOT the generic kernel
-                if (cleanInsight.length > 10 && !isGenericAxiom) {
-                    const newKli: KLIItem = { id: Date.now().toString(), timestamp: Date.now(), insight: cleanInsight, sourceId: msgId };
-                    setKliItems(prev => [...prev, newKli]);
-                    setLastAxiomTime(Date.now()); // Trigger Visual Feedback in QuantumField
-                }
-            }
             setTimeout(() => { setVraState(VRAState.Idle); }, 5000); 
         }, 800); 
       } catch (error: any) {
@@ -340,7 +373,7 @@ const Main: React.FC = () => {
   const handlePinInput = (digit: string) => { if (purgePin.length < 5) { playSFX('click'); setPurgePin(prev => prev + digit); setPinError(false); } };
   const handlePinClear = () => { playSFX('click'); setPurgePin(""); setPinError(false); };
   const handlePurgeAttempt = () => { if (purgePin === REQUIRED_PIN) { confirmSystemPurge(); } else { playSFX('error'); setPinError(true); setPurgePin(""); setTimeout(() => setPinError(false), 500); } };
-  const confirmSystemPurge = () => { const freshHolocron = purgeHolocron(); setHolocron(freshHolocron); setMessages([DEFAULT_INIT_MESSAGE]); setKliItems([]); setVraState(VRAState.Idle); setShowPurgeModal(false); setPurgePin(""); setBootSequence(true); playSFX('error'); setTimeout(() => setBootSequence(false), 1500); localStorage.removeItem('DND_ONBOARDING_COMPLETED'); };
+  const confirmSystemPurge = () => { const freshHolocron = purgeHolocron(); setHolocron(freshHolocron); setMessages([DEFAULT_INIT_MESSAGE]); setUnifiedAxiom(freshHolocron.unifiedAxiom); setEvolutionMatrices([]); setVraState(VRAState.Idle); setShowPurgeModal(false); setPurgePin(""); setBootSequence(true); playSFX('error'); setTimeout(() => setBootSequence(false), 1500); localStorage.removeItem('DND_ONBOARDING_COMPLETED'); };
 
   const [leftWidth, setLeftWidth] = useState(260);
   const [rightWidth, setRightWidth] = useState(280);
@@ -391,24 +424,43 @@ const Main: React.FC = () => {
         <div className="absolute -right-1 top-0 bottom-0 w-3 cursor-col-resize hover:bg-neon-cyan/20 z-30 flex items-center justify-center group opacity-0 hover:opacity-100 transition-opacity" onMouseDown={() => startResize('left')}><div className="w-[2px] h-8 bg-neon-cyan group-hover:h-full transition-all duration-300 shadow-[0_0_5px_#22d3ee]" /></div>
       </div>
       <div className="flex-1 flex flex-col relative min-w-0 z-10 bg-slate-950/50 overflow-hidden">
-        <div className="h-16 md:h-20 shrink-0 border-b border-slate-700 relative flex items-center justify-between px-4 shadow-2xl shadow-black/80 z-20 bg-void overflow-hidden">
+        {/* HEADER: REMOVED OVERFLOW-HIDDEN HERE to allow tooltips to show */}
+        <div className="h-16 md:h-20 shrink-0 border-b border-slate-700 relative flex items-center justify-between px-4 shadow-2xl shadow-black/80 z-20 bg-void">
            <QuantumField vraState={vraState} entropy={systemEntropy} isSpeaking={isSystemIdle ? false : isSystemSpeaking} lang={lang} lastEventTime={lastAxiomTime} />
-           <div className="absolute inset-0 bg-void/40 backdrop-blur-[1px]"></div>
+           <div className="absolute inset-0 bg-void/40 backdrop-blur-[1px] pointer-events-none"></div>
            <div className="flex items-center gap-4 z-50">
               <button onClick={() => setShowMobileLeft(true)} className="md:hidden p-2 bg-slate-900/90 rounded-lg border border-slate-600 text-neon-cyan"><Menu size={18} /></button>
               <h1 className="text-lg md:text-xl font-bold font-mono tracking-tighter text-white flex items-center gap-2 drop-shadow-[0_0_5px_rgba(255,255,255,0.5)]"><Cpu className="text-neon-cyan" size={18} /> <span className="hidden sm:inline">D-ND OS</span></h1>
            </div>
            <div id="tour-vra" className="z-10 absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 pointer-events-none"><VRAVisualizer state={vraState} className="w-14 h-14 md:w-16 md:h-16" isSpeaking={isSystemSpeaking} lang={lang} /></div>
            <div className="flex items-center gap-2 z-50">
-              <button onClick={() => setShowMobileRight(true)} className="md:hidden p-2 bg-slate-900/90 rounded-lg border border-slate-600 text-neon-emerald relative"><Database size={18} />{kliItems.length > 0 && <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-neon-emerald rounded-full border-2 border-slate-900 animate-pulse" />}</button>
+              <button onClick={() => setShowMobileRight(true)} className="md:hidden p-2 bg-slate-900/90 rounded-lg border border-slate-600 text-neon-emerald relative"><Database size={18} />{unifiedAxiom.iteration > 0 && <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-neon-emerald rounded-full border-2 border-slate-900 animate-pulse" />}</button>
               <div className="hidden md:flex gap-2">
-                  <button onClick={() => setShowApiKeyModal(true)} className="w-8 h-8 flex items-center justify-center bg-slate-900/50 border border-slate-600 hover:border-neon-cyan hover:text-neon-cyan rounded-lg text-slate-400 transition-all" title="API Key"><Key size={14} /></button>
+                  <button onClick={() => setShowApiKeyModal(true)} className="w-8 h-8 flex items-center justify-center bg-slate-900/50 border border-slate-600 hover:border-neon-cyan hover:text-neon-cyan rounded-lg text-slate-400 transition-all relative group">
+                      <Key size={14} />
+                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">API KEY</div>
+                  </button>
                   <div className="w-[1px] h-6 bg-slate-700 mx-1"></div>
-                  <button onClick={() => setShowEmergency(true)} className="flex items-center gap-1 px-2 py-1.5 bg-amber-950/30 border border-amber-600/50 rounded-lg text-xs font-mono text-amber-500 hover:text-white hover:bg-amber-900/50 transition-all shadow-[0_0_10px_rgba(245,158,11,0.1)]"><LifeBuoy size={14} /><span className="font-bold">{t.titles.sos}</span></button>
-                  <button onClick={handleToggleMute} className={`w-8 h-8 flex items-center justify-center bg-slate-900/50 border rounded-lg transition-all ${isMuted ? 'border-slate-600 text-slate-500' : 'border-emerald-500 text-emerald-400'}`}>{isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}</button>
-                  <button onClick={toggleLang} className="flex items-center gap-1 px-2 py-1.5 bg-slate-900/50 border border-slate-600 rounded-lg text-xs font-mono text-neon-purple hover:text-white transition-all"><Globe size={14} /><span className="font-bold">{lang === 'en' ? 'EN' : 'IT'}</span></button>
-                  <button onClick={() => setShowPurgeModal(true)} className="w-8 h-8 flex items-center justify-center bg-red-950/30 border border-red-900/50 rounded-lg text-red-400 hover:text-white hover:bg-red-900/50 transition-all"><Trash2 size={14} /></button>
-                  <button onClick={() => handleOpenDocs()} className="flex items-center gap-2 px-3 py-1.5 bg-slate-900/50 border border-slate-700 rounded-lg text-xs font-mono text-slate-400 hover:text-neon-cyan hover:border-neon-cyan transition-all"><BookOpen size={14} /><span className="hidden lg:inline">{t.titles.archives}</span></button>
+                  <button onClick={() => setShowEmergency(true)} className="flex items-center gap-1 px-2 py-1.5 bg-amber-950/30 border border-amber-600/50 rounded-lg text-xs font-mono text-amber-500 hover:text-white hover:bg-amber-900/50 transition-all shadow-[0_0_10px_rgba(245,158,11,0.1)] group relative">
+                      <LifeBuoy size={14} /><span className="font-bold">{t.titles.sos}</span>
+                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">EMERGENCY</div>
+                  </button>
+                  <button onClick={handleToggleMute} className={`w-8 h-8 flex items-center justify-center bg-slate-900/50 border rounded-lg transition-all group relative ${isMuted ? 'border-slate-600 text-slate-500' : 'border-emerald-500 text-emerald-400'}`}>
+                      {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">{isMuted ? "UNMUTE" : "MUTE"}</div>
+                  </button>
+                  <button onClick={toggleLang} className="flex items-center gap-1 px-2 py-1.5 bg-slate-900/50 border border-slate-600 rounded-lg text-xs font-mono text-neon-purple hover:text-white transition-all group relative">
+                      <Globe size={14} /><span className="font-bold">{lang === 'en' ? 'EN' : 'IT'}</span>
+                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">SWITCH LANGUAGE</div>
+                  </button>
+                  <button onClick={() => setShowPurgeModal(true)} className="w-8 h-8 flex items-center justify-center bg-red-950/30 border border-red-900/50 rounded-lg text-red-400 hover:text-white hover:bg-red-900/50 transition-all group relative">
+                      <Trash2 size={14} />
+                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">PURGE MEMORY</div>
+                  </button>
+                  <button onClick={() => handleOpenDocs()} className="flex items-center gap-2 px-3 py-1.5 bg-slate-900/50 border border-slate-700 rounded-lg text-xs font-mono text-slate-400 hover:text-neon-cyan hover:border-neon-cyan transition-all group relative">
+                      <BookOpen size={14} /><span className="hidden lg:inline">{t.titles.archives}</span>
+                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">MANUAL</div>
+                  </button>
               </div>
            </div>
         </div>
@@ -434,7 +486,7 @@ const Main: React.FC = () => {
         </div>
       </div>
       <div id="tour-kli" className="hidden md:flex flex-col relative shrink-0 transition-[width] duration-100 ease-out border-l border-slate-800/50 bg-slate-950/30 backdrop-blur-sm z-20 overflow-hidden" style={{ width: isRightCollapsed ? sidebarMin : rightWidth }}>
-        <KLIRepository items={kliItems} collapsed={isRightCollapsed} onToggle={toggleRightSidebar} lang={lang} vraState={vraState} onItemClick={handleKliReference} onDeleteItem={handleDeleteKLI} />
+        <KLIRepository unifiedAxiom={unifiedAxiom} collapsed={isRightCollapsed} onToggle={toggleRightSidebar} lang={lang} vraState={vraState} onItemClick={handleKliReference} />
         <div className="absolute -left-1 top-0 bottom-0 w-3 cursor-col-resize hover:bg-neon-emerald/10 z-30 flex items-center justify-center group opacity-0 hover:opacity-100 transition-opacity" onMouseDown={() => startResize('right')}><div className="w-[1px] h-8 bg-neon-emerald/50 group-hover:h-full transition-all duration-300" /></div>
       </div>
       <AnimatePresence>{showEmergency && <EmergencyBeacon isOpen={showEmergency} onClose={() => setShowEmergency(false)} vraState={vraState} lang={lang} onAction={handleEmergencyAction} />}</AnimatePresence>
@@ -445,7 +497,7 @@ const Main: React.FC = () => {
       <AnimatePresence>{isLabOpen && <VectorLab isOpen={isLabOpen} onClose={() => setIsLabOpen(false)} vector={labVector} lang={lang} />}</AnimatePresence>
       <AnimatePresence>{showOnboarding && <SystemOnboarding onComplete={completeOnboarding} lang={lang} onToggleLang={toggleLang} />}</AnimatePresence>
       <AnimatePresence>{showMobileLeft && <><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowMobileLeft(false)} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9990] md:hidden" /><motion.div initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }} className="fixed inset-y-0 left-0 w-[85vw] max-w-sm bg-slate-950 border-r border-slate-800 z-[9999] md:hidden shadow-2xl flex flex-col"><div className="flex justify-between items-center p-4 border-b border-slate-800 bg-slate-900/50"><div className="flex items-center gap-2 text-neon-cyan"><Cpu size={20} /><span className="font-mono tracking-widest font-bold">{t.titles.vector_monitor}</span></div><button onClick={() => setShowMobileLeft(false)} className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition-colors"><X size={20} /></button></div><div className="flex-1 overflow-hidden"><VectorMonitor vectors={activeVectors} vraState={vraState} onOpenDocs={() => { setShowMobileLeft(false); handleOpenDocs('vec-01'); }} lang={lang} onOpenLab={handleOpenLab} /></div></motion.div></>}</AnimatePresence>
-      <AnimatePresence>{showMobileRight && <><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowMobileRight(false)} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9990] md:hidden" /><motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }} className="fixed inset-y-0 right-0 w-[85vw] max-w-sm bg-slate-950 border-l border-slate-800 z-[9999] md:hidden shadow-2xl flex flex-col"><div className="flex justify-between items-center p-4 border-b border-slate-800 bg-slate-900/50"><div className="flex items-center gap-2 text-neon-emerald"><Database size={20} /><span className="font-mono tracking-widest font-bold">{t.titles.kli_repo}</span></div><button onClick={() => setShowMobileRight(false)} className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition-colors"><X size={20} /></button></div><div className="flex-1 overflow-hidden"><KLIRepository items={kliItems} lang={lang} vraState={vraState} onItemClick={(txt) => handleSendMessageHandler(txt)} onDeleteItem={handleDeleteKLI} /></div></motion.div></>}</AnimatePresence>
+      <AnimatePresence>{showMobileRight && <><motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowMobileRight(false)} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9990] md:hidden" /><motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }} className="fixed inset-y-0 right-0 w-[85vw] max-w-sm bg-slate-950 border-l border-slate-800 z-[9999] md:hidden shadow-2xl flex flex-col"><div className="flex justify-between items-center p-4 border-b border-slate-800 bg-slate-900/50"><div className="flex items-center gap-2 text-neon-emerald"><Database size={20} /><span className="font-mono tracking-widest font-bold">{t.titles.kli_repo}</span></div><button onClick={() => setShowMobileRight(false)} className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition-colors"><X size={20} /></button></div><div className="flex-1 overflow-hidden"><KLIRepository unifiedAxiom={unifiedAxiom} lang={lang} vraState={vraState} onItemClick={(txt) => handleKliReference(txt)} /></div></motion.div></>}</AnimatePresence>
       {isDragging && <div className="fixed inset-0 z-[1000] cursor-col-resize" />}
     </div>
   );

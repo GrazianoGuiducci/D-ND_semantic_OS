@@ -20,8 +20,8 @@ interface InputMatrixProps {
   onOpenDocs?: () => void;
   lang: Language;
   history?: Message[]; 
-  forcedValue?: string; // New Prop for injection
-  onClearForcedValue?: () => void; // New Prop to clear parent state
+  forcedValue?: string; 
+  onClearForcedValue?: () => void; 
 }
 
 const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onResetSession, onDream, onOpenCornelius, disabled, vectors, onFocus, onBlur, onOpenDocs, lang, history = [], forcedValue, onClearForcedValue }) => {
@@ -43,13 +43,17 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const canRegenerate = history.length > 1;
+  
+  // DREAM LOGIC
+  const DREAM_THRESHOLD = 4;
+  const dreamProgress = Math.min(100, (history.length / DREAM_THRESHOLD) * 100);
+  const canDream = history.length >= DREAM_THRESHOLD;
 
   // Handle External Injection
   useEffect(() => {
     if (forcedValue) {
         setInput(prev => prev + forcedValue);
         if (onClearForcedValue) onClearForcedValue();
-        // Focus the input
         const inputEl = document.querySelector('input[type="text"]') as HTMLInputElement;
         if (inputEl) inputEl.focus();
     }
@@ -207,22 +211,39 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                         <button 
                             type="button" 
                             onClick={(e) => { e.stopPropagation(); onOpenCornelius(); }}
-                            className="p-1 hover:bg-slate-800 rounded text-neon-purple/50 hover:text-neon-purple transition-colors"
+                            className="p-1 hover:bg-slate-800 rounded text-neon-purple/50 hover:text-neon-purple transition-colors relative group/cornelius"
                         >
                             <BrainCircuit size={12} />
+                            {/* CORNELIUS TOOLTIP */}
+                            <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-400 opacity-0 group-hover/cornelius:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-[1001] shadow-lg">
+                                <span className="font-bold text-white block">CORNELIUS</span>
+                                <span>Inspect Strategy</span>
+                            </div>
                         </button>
                     </div>
                     {loadingPredictions ? (
                         <div className="text-[10px] font-mono text-slate-500 animate-pulse px-2">CALCULATING PROBABILITIES...</div>
                     ) : (
                         predictions.map((pred, i) => {
-                            // Assign icons based on index (Analytic, Lateral, Constructive)
                             let Icon = ArrowUpRight;
                             let colorClass = "text-slate-300 border-slate-700 bg-slate-800";
+                            let tooltipText = "Follow this trajectory";
                             
-                            if (i === 0) { Icon = Layers; colorClass = "text-neon-cyan border-neon-cyan/30 bg-neon-cyan/5"; } // Analytic
-                            if (i === 1) { Icon = Sparkles; colorClass = "text-neon-purple border-neon-purple/30 bg-neon-purple/5"; } // Lateral
-                            if (i === 2) { Icon = Hammer; colorClass = "text-neon-emerald border-neon-emerald/30 bg-neon-emerald/5"; } // Constructive
+                            if (i === 0) { 
+                                Icon = Layers; 
+                                colorClass = "text-neon-cyan border-neon-cyan/30 bg-neon-cyan/5 hover:bg-neon-cyan/10";
+                                tooltipText = "Analytic: Deep Logic Scan";
+                            } 
+                            if (i === 1) { 
+                                Icon = Sparkles; 
+                                colorClass = "text-neon-purple border-neon-purple/30 bg-neon-purple/5 hover:bg-neon-purple/10";
+                                tooltipText = "Synthetic: Lateral Divergence";
+                            } 
+                            if (i === 2) { 
+                                Icon = Hammer; 
+                                colorClass = "text-neon-emerald border-neon-emerald/30 bg-neon-emerald/5 hover:bg-neon-emerald/10";
+                                tooltipText = "Structural: Formalize Axiom";
+                            } 
 
                             return (
                                 <motion.button
@@ -231,10 +252,14 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                                     animate={{ scale: 1, opacity: 1 }}
                                     transition={{ delay: i * 0.05 }}
                                     onClick={() => handlePredictionClick(pred)}
-                                    className={`text-[10px] font-mono font-bold px-3 py-1.5 rounded-md border hover:brightness-125 transition-all flex items-center gap-1.5 group active:scale-95 ${colorClass}`}
+                                    className={`text-[10px] font-mono font-bold px-3 py-1.5 rounded-md border hover:brightness-125 transition-all flex items-center gap-1.5 group/pred active:scale-95 relative ${colorClass}`}
                                 >
-                                    <Icon size={10} className="opacity-70 group-hover:opacity-100" />
+                                    <Icon size={10} className="opacity-70 group-hover/pred:opacity-100" />
                                     {pred}
+                                    {/* MICRO-HUD TOOLTIP */}
+                                    <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover/pred:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-[1001] shadow-xl">
+                                        <span className="font-bold">{tooltipText}</span>
+                                    </div>
                                 </motion.button>
                             );
                         })
@@ -306,8 +331,12 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                     </div>
                     <button type="button" onClick={() => scrollVectors('right')} className="p-1 text-slate-500 hover:text-white hidden md:block"><ChevronRight size={16} /></button>
                     <div className="w-[1px] h-6 bg-slate-700 mx-1"></div>
-                    <button type="button" onClick={onResetSession} className="p-1.5 px-3 rounded text-[10px] font-mono border border-slate-700 bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 hover:border-slate-500 flex items-center gap-1 transition-colors" title={text.reset_chat}>
+                    <button type="button" onClick={onResetSession} className="p-1.5 px-3 rounded text-[10px] font-mono border border-slate-700 bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 hover:border-slate-500 flex items-center gap-1 transition-colors group/reset relative" title={text.reset_chat}>
                         <Eraser size={12} /> <span className="hidden sm:inline">RESET</span>
+                        {/* TOOLTIP */}
+                        <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-400 opacity-0 group-hover/reset:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-[1001]">
+                            <span className="font-bold text-white block">RESET</span>
+                        </div>
                     </button>
                 </div>
             </motion.div>
@@ -317,7 +346,7 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
       <form onSubmit={handleSubmit} className="relative group">
         <div className={`absolute inset-0 bg-gradient-to-r from-neon-cyan/40 to-neon-purple/40 rounded-xl blur opacity-0 transition-opacity duration-500 ${!disabled ? 'group-hover:opacity-40 group-focus-within:opacity-50' : ''}`} />
         
-        <div className={`relative flex items-center bg-slate-900 border rounded-xl overflow-hidden transition-all duration-300 ${!disabled ? 'focus-within:border-neon-cyan/80 focus-within:shadow-[0_0_20px_rgba(6,182,212,0.3)]' : 'border-slate-700 opacity-50'}`}>
+        <div className={`relative flex items-center bg-slate-900 border rounded-xl transition-all duration-300 ${!disabled ? 'focus-within:border-neon-cyan/80 focus-within:shadow-[0_0_20px_rgba(6,182,212,0.3)]' : 'border-slate-700 opacity-50'}`}>
           <div className="pl-3 text-slate-400">
             <Command size={16} />
           </div>
@@ -340,38 +369,110 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
           )}
 
           <div className="flex items-center pr-2 gap-1.5 border-l border-slate-700 pl-2">
-            <button type="button" onClick={() => setIsVectorsOpen(!isVectorsOpen)} className={`p-2 rounded-lg transition-colors border flex items-center gap-1 ${isVectorsOpen || selectedVectorId ? 'text-neon-cyan border-neon-cyan/30 bg-neon-cyan/10' : 'text-slate-500 border-transparent hover:text-slate-300 hover:bg-slate-800'}`} title="Toggle Override Protocol">
+            
+            {/* VECTOR TOGGLE */}
+            <button 
+                type="button" 
+                onClick={() => setIsVectorsOpen(!isVectorsOpen)} 
+                className={`p-2 rounded-lg transition-colors border flex items-center gap-1 relative group/vector ${isVectorsOpen || selectedVectorId ? 'text-neon-cyan border-neon-cyan/30 bg-neon-cyan/10' : 'text-slate-500 border-transparent hover:text-slate-300 hover:bg-slate-800'}`}
+            >
                 <Zap size={16} /> {selectedVectorId && <span className="hidden md:inline text-[9px] font-bold">ACTIVE</span>} {isVectorsOpen ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+                
+                {/* TOOLTIP */}
+                <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-400 opacity-0 group-hover/vector:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-[1001]">
+                    <span className="font-bold text-white block">{(text as any).tooltip_vector || "VECTOR OVERRIDE"}</span>
+                    <span>{(text as any).tooltip_vector_desc || "Force a specific mindset"}</span>
+                </div>
             </button>
 
-            <button type="button" onClick={toggleCamera} className={`p-2 transition-colors rounded-lg border ${isCameraActive || capturedImage ? 'bg-neon-cyan/20 text-neon-cyan border-neon-cyan/50' : 'text-slate-400 border-transparent hover:text-white hover:bg-slate-800'}`} title="Toggle Visual Link">
-              {isCameraActive ? <Aperture size={18} className="animate-spin-slow" /> : <Camera size={18} />}
+            {/* CAMERA TOGGLE */}
+            <button 
+                type="button" 
+                onClick={toggleCamera} 
+                className={`p-2 transition-colors rounded-lg border relative group/camera ${isCameraActive || capturedImage ? 'bg-neon-cyan/20 text-neon-cyan border-neon-cyan/50' : 'text-slate-400 border-transparent hover:text-white hover:bg-slate-800'}`}
+            >
+                {isCameraActive ? <Aperture size={18} className="animate-spin-slow" /> : <Camera size={18} />}
+                
+                {/* TOOLTIP */}
+                <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-400 opacity-0 group-hover/camera:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-[1001]">
+                    <span className="font-bold text-white block">{(text as any).tooltip_camera || "VISUAL CORTEX"}</span>
+                    <span>{(text as any).tooltip_camera_desc || "Link camera feed"}</span>
+                </div>
             </button>
             
-            <label className="p-2 text-slate-400 hover:text-white transition-colors rounded-lg hover:bg-slate-800 cursor-pointer hidden sm:block">
+            {/* FILE UPLOAD */}
+            <label className="p-2 text-slate-400 hover:text-white transition-colors rounded-lg hover:bg-slate-800 cursor-pointer hidden sm:block relative group/upload">
                 <input type="file" accept="image/*" className="hidden" onChange={handleFileUpload} />
                 <ImageIcon size={18} />
+                {/* TOOLTIP */}
+                <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-400 opacity-0 group-hover/upload:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-[1001]">
+                    <span className="font-bold text-white block">{(text as any).tooltip_upload || "UPLOAD DATA"}</span>
+                    <span>{(text as any).tooltip_upload_desc || "Analyze existing image"}</span>
+                </div>
             </label>
 
             {canRegenerate && !disabled && (
-                <button type="button" onClick={() => { playSFX('click'); onRegenerate(); }} className="p-2 text-slate-400 hover:text-neon-purple hover:bg-neon-purple/10 transition-colors rounded-lg border border-transparent hover:border-neon-purple/50" title={text.regenerate}>
+                <button type="button" onClick={() => { playSFX('click'); onRegenerate(); }} className="p-2 text-slate-400 hover:text-neon-purple hover:bg-neon-purple/10 transition-colors rounded-lg border border-transparent hover:border-neon-purple/50 relative group/regen" title={text.regenerate}>
                     <RotateCw size={18} />
+                    {/* TOOLTIP */}
+                    <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-400 opacity-0 group-hover/regen:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-[1001]">
+                        <span className="font-bold text-white block">{(text as any).tooltip_regenerate || "REGENERATE"}</span>
+                        <span>{(text as any).tooltip_regenerate_desc || "Try another probability"}</span>
+                    </div>
                 </button>
             )}
 
-            {/* DREAM BUTTON (VOID TOGGLE) */}
-            <button 
-                type="button" 
-                onClick={onDream} 
-                className="p-2 text-slate-400 hover:text-white hover:bg-void transition-colors rounded-lg border border-transparent hover:border-white/20 group relative overflow-hidden" 
-                title="Open Void / Dream Cycle"
-            >
-                <div className="absolute inset-0 bg-gradient-to-r from-neon-purple/20 to-neon-cyan/20 opacity-0 group-hover:opacity-100 transition-opacity" />
-                <Moon size={18} className="relative z-10 group-hover:scale-110 transition-transform" />
-            </button>
+            {/* DREAM BUTTON (AUTOPOIETIC ENGINE) */}
+            <div className="relative group/dream">
+                <button 
+                    type="button" 
+                    onClick={onDream} 
+                    disabled={!canDream || disabled}
+                    className={`relative p-2 rounded-lg border transition-all overflow-hidden ${
+                        canDream && !disabled
+                        ? 'text-white border-white/40 hover:border-neon-purple hover:bg-slate-800 hover:shadow-[0_0_10px_rgba(167,139,250,0.5)]' 
+                        : 'text-slate-500 border-slate-800 cursor-not-allowed bg-slate-900/50'
+                    }`}
+                >
+                    {/* Radial Progress for Dream Readiness (NEON STYLE) */}
+                    {!canDream && (
+                        <svg className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none p-[2px]" viewBox="0 0 36 36">
+                            <circle cx="18" cy="18" r="16" fill="none" stroke="#1e293b" strokeWidth="3" />
+                            <circle 
+                                cx="18" cy="18" r="16" 
+                                fill="none" 
+                                stroke="#8b5cf6" 
+                                strokeWidth="3" 
+                                strokeDasharray="100" 
+                                strokeDashoffset={100 - dreamProgress}
+                                className="transition-all duration-500 ease-out opacity-60"
+                            />
+                        </svg>
+                    )}
+                    
+                    {/* Active State Glow */}
+                    {canDream && (
+                        <div className="absolute inset-0 bg-gradient-to-tr from-neon-purple/20 to-cyan-400/20 opacity-0 group-hover/dream:opacity-100 transition-opacity" />
+                    )}
 
-            <button type="submit" disabled={(!input.trim() && !capturedImage) || disabled} className="p-2 text-slate-200 hover:text-white bg-slate-800 hover:bg-neon-cyan rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md border border-slate-700 ml-1">
+                    <Moon size={18} className={`relative z-10 transition-all ${canDream ? 'group-hover/dream:scale-110 drop-shadow-[0_0_5px_rgba(167,139,250,0.8)]' : 'opacity-50 animate-pulse'}`} />
+                </button>
+                
+                {/* TOOLTIP for Charging State */}
+                <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] font-mono whitespace-nowrap opacity-0 group-hover/dream:opacity-100 transition-opacity pointer-events-none shadow-lg z-[1001] text-center">
+                    <span className={`font-bold block ${canDream ? 'text-neon-purple' : 'text-slate-500'}`}>
+                        {canDream ? ((text as any).tooltip_dream || "DREAM CYCLE READY") : "GATHERING ENTROPY..."}
+                    </span>
+                    {!canDream && <span className="text-slate-400">CHARGE: {Math.round(dreamProgress)}%</span>}
+                </div>
+            </div>
+
+            <button type="submit" disabled={(!input.trim() && !capturedImage) || disabled} className="p-2 text-slate-200 hover:text-white bg-slate-800 hover:bg-neon-cyan rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md border border-slate-700 ml-1 relative group/send">
               <Send size={18} />
+              {/* TOOLTIP */}
+                <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-400 opacity-0 group-hover/send:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-[1001]">
+                    <span className="font-bold text-white block">{(text as any).tooltip_send || "TRANSMIT"}</span>
+                </div>
             </button>
           </div>
         </div>

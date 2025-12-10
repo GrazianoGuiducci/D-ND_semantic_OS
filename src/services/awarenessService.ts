@@ -1,8 +1,8 @@
 
-import { Holocron, Message, KLIItem, ExpertVector, MessageRole } from '../systemTypes';
+import { Holocron, Message, KLIItem, ExpertVector, MessageRole, UnifiedAxiom, EvolutionMatrix } from '../systemTypes';
 import { INITIAL_VECTORS } from '../constants';
 
-const HOLOCRON_KEY = 'DND_HOLOCRON_V1';
+const HOLOCRON_KEY = 'DND_HOLOCRON_V3'; // Bumped version for Matrix Support
 
 // Default State (The Embryo)
 const GENESIS_STATE: Holocron = {
@@ -14,7 +14,15 @@ const GENESIS_STATE: Holocron = {
     },
     vectorStats: {},
     shortTermMemory: [],
-    axiomaticLattice: []
+    axiomaticLattice: [],
+    unifiedAxiom: {
+        content: "Il sistema osserva il potenziale latente e attende la prima perturbazione per collassare in una forma coerente.",
+        iteration: 0,
+        lastEvolution: Date.now(),
+        coherence: 1.0,
+        dominantType: 'GENERAL'
+    },
+    evolutionMatrices: [] // New Store
 };
 
 // --- CORE I/O ---
@@ -25,6 +33,10 @@ export const loadHolocron = (): Holocron => {
         if (!raw) return initializeHolocron();
         
         const data = JSON.parse(raw) as Holocron;
+        // Migration check for V2 -> V3
+        if (!data.evolutionMatrices) {
+            return { ...data, evolutionMatrices: [] };
+        }
         return data;
     } catch (e) {
         console.warn("Holocron Corruption Detected. Re-initializing Matrix.", e);
@@ -65,49 +77,20 @@ export const updateBootCycle = (current: Holocron): Holocron => {
     };
 };
 
-// THE CRYSTALLIZATION PROCESS
-// Converts noise (old chats) into structure (axioms)
 export const optimizeMemory = (current: Holocron): Holocron => {
     let memory = Array.isArray(current.shortTermMemory) ? [...current.shortTermMemory] : [];
-    let lattice = Array.isArray(current.axiomaticLattice) ? [...current.axiomaticLattice] : [];
-
-    // 1. MEMORY COMPRESSION (Garbage Collection)
-    // If memory exceeds capacity, we simulate the "extraction" of wisdom before deletion.
+    
+    // MEMORY COMPRESSION (Garbage Collection)
     if (memory.length > 30) {
-        // Identify the oldest user/assistant pair
         const cutOffIndex = memory.length - 20;
-        
-        // Retain System Init + Recent Context
         const initMsg = memory[0];
         const recentContext = memory.slice(cutOffIndex);
-        
         memory = [initMsg, ...recentContext];
     }
 
-    // 2. LATTICE REFINEMENT (Entropy Reduction & De-Duplication)
-    // Use a Map to keep unique insights based on a normalized key
-    const uniqueMap = new Map<string, KLIItem>();
-    
-    lattice.forEach(item => {
-        if (!item || !item.insight || item.insight.length < 5) return;
-        
-        // Create a normalized signature for deduplication (lowercase, removed punctuation)
-        const signature = item.insight.toLowerCase().replace(/[^a-z0-9]/g, '');
-        
-        // If it's a new thought, or a newer version of an old thought, keep it.
-        // We prioritize recent insights if they are identical in signature.
-        if (!uniqueMap.has(signature)) {
-            uniqueMap.set(signature, item);
-        }
-    });
-
-    // Convert back to array
-    const refinedLattice = Array.from(uniqueMap.values());
-
     return {
         ...current,
-        shortTermMemory: memory,
-        axiomaticLattice: refinedLattice
+        shortTermMemory: memory
     };
 };
 
@@ -134,4 +117,48 @@ export const trackVectorUsage = (current: Holocron, activeVectors: ExpertVector[
 export const purgeHolocron = () => {
     localStorage.removeItem(HOLOCRON_KEY);
     return initializeHolocron();
+};
+
+// --- MATRIX GENERATOR (NUCLEUS CLUSTERING) ---
+export const generateEvolutionMatrix = (dimension: number = 8, intensity: number = 0.5): EvolutionMatrix => {
+    const cells = [];
+    
+    // Create organic clusters ("The Nucleus")
+    // We pick 1-2 random centers and generate density around them
+    const centers = [
+        { x: Math.floor(Math.random() * dimension), y: Math.floor(Math.random() * dimension) },
+        { x: Math.floor(Math.random() * dimension), y: Math.floor(Math.random() * dimension) }
+    ];
+
+    for (let y = 0; y < dimension; y++) {
+        for (let x = 0; x < dimension; x++) {
+            // Calculate distance to nearest center
+            let minDst = Infinity;
+            centers.forEach(c => {
+                const dst = Math.sqrt(Math.pow(x - c.x, 2) + Math.pow(y - c.y, 2));
+                if (dst < minDst) minDst = dst;
+            });
+
+            // Probability decreases with distance (Gaussian-ish)
+            const probability = Math.max(0, 1 - (minDst / (dimension * 0.6)));
+            // Add some noise
+            const noise = (Math.random() - 0.5) * 0.2;
+            const finalValue = Math.max(0, Math.min(1, probability + noise));
+
+            cells.push({
+                x,
+                y,
+                value: finalValue, // Represents probability/weight
+                active: finalValue > (1 - intensity) // Active threshold
+            });
+        }
+    }
+
+    return {
+        id: Date.now().toString(),
+        timestamp: Date.now(),
+        dimension,
+        cells,
+        dominantHue: '#10b981' // Default emerald, overwritten by UI logic
+    };
 };

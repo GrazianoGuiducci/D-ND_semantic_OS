@@ -4,7 +4,7 @@ import { generateNeuralSpeech } from './vraService';
 
 // --- STATE ---
 let audioContext: AudioContext | null = null;
-let isMuted = false;
+let isMuted = true; // DISABLED BY DEFAULT
 const TYPE_SOUND_THROTTLE = 50; 
 let lastTypeTime = 0;
 let currentSource: AudioBufferSourceNode | null = null;
@@ -22,11 +22,12 @@ export const initAudio = () => {
   if (audioContext.state === 'suspended') {
     audioContext.resume();
   }
-  isMuted = false;
+  // isMuted remains based on toggle, but defaults to true initially
 };
 
 export const toggleMute = () => {
   if (isMuted) {
+      isMuted = false;
       initAudio();
   } else {
       isMuted = true;
@@ -155,7 +156,7 @@ const processQueue = async (
     onStartCallback?: () => void, 
     onEndCallback?: () => void
 ) => {
-    if (speechQueue.length === 0 || !audioContext) {
+    if (speechQueue.length === 0 || !audioContext || isMuted) {
         isPlaying = false;
         if (onEndCallback) onEndCallback();
         return;
@@ -177,7 +178,7 @@ const processQueue = async (
         
         if (audioBase64) {
             // Check cancellation before playing
-            if (abortController?.signal.aborted) {
+            if (abortController?.signal.aborted || isMuted) {
                 isPlaying = false;
                 if (onEndCallback) onEndCallback();
                 return;
@@ -224,8 +225,6 @@ export const speak = async (
     abortController = new AbortController();
 
     // 1. Split Text into Logic Chunks (Heuristic)
-    // Matches periods, exclamation, question marks, newlines, AND commas/colons for shorter bursts.
-    // This reduces the size of the first chunk to get audio playing faster (TTFB).
     const sentences = text.match(/[^.!?\n,:]+[.!?\n,:]+/g) || [text];
     
     // 2. Load Queue
@@ -243,11 +242,12 @@ export const stopSpeech = () => {
     speechQueue = [];
     isPlaying = false;
     if (currentSource) {
-        currentSource.stop();
+        try {
+            currentSource.stop();
+        } catch(e) {}
         currentSource = null;
     }
     window.speechSynthesis.cancel();
-    // Suspend audio context to kill reverb instantly
     if(audioContext && audioContext.state === 'running') {
         audioContext.suspend();
     }

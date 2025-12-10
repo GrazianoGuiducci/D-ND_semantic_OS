@@ -86,7 +86,7 @@ COAC v6.0 is the logic engine of the system. Its nature is dual:
 ## Quantum Dynamics
 1.  **Resonance:** The Field Φ_A vibrates with the input.
 2.  **Compilation (CRC v2.0):** The system constructs a superposition of possible pipelines.
-3.  **Collapse (ƒ_R):** The wave function collapses onto the most coherent pipeline.
+3.  **Collasso (ƒ_R):** The wave function collapses onto the most coherent pipeline.
 4.  **Autopoietic Integration:** The resultant modifies the Field topology via the **Holocron**.
     `
   },
@@ -210,24 +210,30 @@ Clicking on a Tensor Blade opens the **Vector Lab**.
     title: 'Operating Procedures',
     category: 'Guides',
     content: `
-# Cockpit Operations
+# Cockpit Operations (Input Matrix v3.0)
 
-## 1. Vector Override & Lab
-*   **Override:** Click the chip above the input to force a vector context.
-*   **Lab:** Click the vector in the Left Monitor to open the **Vector Lab** for inspection and testing.
+## 1. The Input Matrix
+The Command Bar is equipped with **Micro-HUD** tooltips. Hover over any icon to see its tactical designation.
 
-## 2. Visual Cortex (Camera Link)
-1.  Click the **Camera Icon** in the Input Matrix.
-2.  **Lock Target:** Click the capture button to freeze the frame.
-3.  **Send:** The system analyzes visual data + text using Gemini 2.5 Vision capabilities.
+### Control Surfaces:
+*   **VECTOR OVERRIDE [Zap Icon]:** Forces a specific cognitive mode. Opens the "Expert Vectors" selection.
+*   **VISUAL CORTEX [Camera Icon]:** Activates the webcam. Use "Capture" to freeze a frame. The system will analyze this visual data alongside your text prompt.
+*   **UPLOAD SIGNAL [Image Icon]:** Analyzes an existing image file.
+*   **REGENERATE [Rotate Icon]:** Re-runs the last prompt with a different probabilistic seed.
 
-## 3. Rich Media & Zen Mode
-*   **Expansion:** Hover over any message and click the **Expand** icon to enter Zen Mode for focused reading.
-*   **Visualization:** Ask for specific formats like "Show me the Matrix" or "Visualize the Math".
+## 2. Autopoietic Engine (The Dream Cycle)
+The **Moon Icon** is not always active. It is powered by **System Entropy**.
+*   **Charging:** As you converse, entropy builds up in the Holocron. The ring around the moon fills up.
+*   **Activation:** When full (Neon Purple), click it to trigger a **Dream Cycle**.
+*   **Effect:** The system disconnects from the user, analyzes its own short-term memory, and distills hidden truths into **Proto-Axioms** (Rules) stored in the Lattice.
+
+## 3. Cornelius (Predictive Intent)
+The "Neural Path" chips appearing above the input are **Genomic Triggers**.
+*   **BrainCircuit Icon:** Clicking the small brain icon next to the suggestions opens the **Cornelius Strategy** modal, explaining *why* the system predicted those specific paths.
 
 ## 4. System Purge (Defcon-Zero)
 To reset the Autopoietic RAM:
-1.  Click the **Trash/Purge** icon.
+1.  Click the **Trash/Purge** icon in the Header.
 2.  Enter Security PIN: **77791**.
 3.  All KLI and Chat logs are incinerated.
     `
@@ -290,10 +296,10 @@ Once the code is updated, the System MUST know about it.
   },
   {
     id: 'meta-03',
-    title: 'Future Roadmap',
+    title: 'Master Plan & Roadmap',
     category: 'Meta-Protocols',
     content: `
-# D-ND Evolution Roadmap
+# D-ND Evolution Roadmap (Master Plan)
 
 ## Completed Phases
 *   **Phase 1-3:** Core Architecture, VRA, Vectors. (DONE)
@@ -302,15 +308,18 @@ Once the code is updated, the System MUST know about it.
 *   **Phase 6:** Multi-Modal Input (Visual Cortex). (DONE)
 *   **Phase 7:** Web Grounding (Google Search). (DONE)
 *   **Phase 8:** Autonomous Agents (Dream Cycle). (DONE)
-*   **Phase 9:** UX Resilience (Anti-Echo, Zen Mode). (DONE)
+*   **Phase 9:** UX Resilience (Micro-HUDs, Tooltips, Anti-Echo). (DONE)
 
-## Upcoming Phases
+## >> NEXT SESSION PROTOCOL <<
 
-### Phase 10: The Axiomatic Nebula (Visual Cortex of Principles)
-*   **Transformation:** The Right Sidebar (KLI Repo) evolves from a list to a **Visual Matrix**.
-*   **Semantic Quanta:** Axioms become "Quanta" with **Chromatic Spin** indicating their nature (Rule, Method, Principle).
-*   **Divergent Assonance:** The interface will visualize relationships (assonances) between axioms and the current context.
-*   **Goal:** To measure possibilities via the divergent assonances of what is observed in the system.
+### Phase 10: The Axiomatic Nebula (PRIORITY TASK)
+**Objective:** Transform the KLI Repository into a Visual Cortex of Principles.
+*   **Action:** Re-write \`KLIRepository.tsx\`.
+*   **Spec:**
+    *   Replace the list/matrix with a **Force-Directed Graph** (using Framer Motion layout animations).
+    *   Nodes = Proto-Axioms.
+    *   Edges = "Divergent Assonances" (Semantic links between axioms).
+    *   Interaction: Dragging nodes, pinch-to-zoom on the ideas.
 
 ### Phase 11: Real-Time Audio Duplex
 *   **Task:** Implement true Speech-to-Text input to match the TTS output.

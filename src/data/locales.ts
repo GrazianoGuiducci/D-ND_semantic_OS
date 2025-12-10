@@ -30,7 +30,8 @@ export const UI_TEXT = {
       WEAVING_VECTORS: "WEAVING VECTORS",
       FIELD_COLLAPSE: "FIELD COLLAPSE",
       MANIFESTED: "MANIFESTED",
-      AUTONOMOUS_DREAMING: "DREAM CYCLE"
+      AUTONOMOUS_DREAMING: "DREAM CYCLE",
+      AXIOM_EVOLUTION: "AXIOM EVOLUTION"
     },
     hud: {
         matrix_label: "MATRIX::QUANTUM_PIXEL",
@@ -59,7 +60,18 @@ export const UI_TEXT = {
       override_active: "OVERRIDE ACTIVE",
       upload_visual: "Visual Data Attached",
       regenerate: "REGENERATE RESPONSE",
-      reset_chat: "RESET SESSION"
+      reset_chat: "RESET SESSION",
+      // TOOLTIPS
+      tooltip_vector: "VECTOR OVERRIDE",
+      tooltip_vector_desc: "Force a specific mindset",
+      tooltip_camera: "VISUAL CORTEX",
+      tooltip_camera_desc: "Link camera feed",
+      tooltip_upload: "UPLOAD SIGNAL",
+      tooltip_upload_desc: "Analyze existing image",
+      tooltip_regenerate: "REGENERATE",
+      tooltip_regenerate_desc: "Try another probability",
+      tooltip_dream: "DREAM CYCLE",
+      tooltip_send: "TRANSMIT"
     },
     vectors: {
       analytic: "ANALYTIC",
@@ -187,7 +199,8 @@ export const UI_TEXT = {
       WEAVING_VECTORS: "TESSITURA VETTORI",
       FIELD_COLLAPSE: "COLLASSO DI CAMPO",
       MANIFESTED: "MANIFESTATO",
-      AUTONOMOUS_DREAMING: "CICLO ONIRICO"
+      AUTONOMOUS_DREAMING: "CICLO ONIRICO",
+      AXIOM_EVOLUTION: "EVOLUZIONE ASSIOMA"
     },
     hud: {
         matrix_label: "MATRICE::QUANTUM_PIXEL",
@@ -216,7 +229,18 @@ export const UI_TEXT = {
       override_active: "OVERRIDE ATTIVO",
       upload_visual: "Dati Visivi Allegati",
       regenerate: "RIGENERA RISPOSTA",
-      reset_chat: "RESETTA SESSIONE"
+      reset_chat: "RESETTA SESSIONE",
+      // TOOLTIPS
+      tooltip_vector: "OVERRIDE VETTORIALE",
+      tooltip_vector_desc: "Forza una mentalità specifica",
+      tooltip_camera: "CORTECCIA VISIVA",
+      tooltip_camera_desc: "Collega flusso video",
+      tooltip_upload: "CARICA SEGNALE",
+      tooltip_upload_desc: "Analizza immagine esistente",
+      tooltip_regenerate: "RIGENERA",
+      tooltip_regenerate_desc: "Prova un'altra probabilità",
+      tooltip_dream: "CICLO ONIRICO",
+      tooltip_send: "TRASMETTI"
     },
     vectors: {
       analytic: "ANALITICO",

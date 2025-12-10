@@ -117,7 +117,6 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
                 <div className="w-full space-y-4">
                   {msg.layers && msg.layers.length > 0 ? (
                      msg.layers.map((layer, idx) => {
-                      // Dynamic Localization for Initial Message
                       let renderedContent = layer.content;
                       if (msg.id === 'init-1') {
                           if (layer.type === 'direct') renderedContent = t.status.system_ready;
@@ -150,7 +149,7 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
                     </div>
                   )}
 
-                  {/* WEB SEARCH GROUNDING SOURCES */}
+                  {/* GROUNDING */}
                   {msg.groundingSources && msg.groundingSources.length > 0 && (
                       <div className="mt-2 p-3 bg-slate-900/50 border border-slate-800 rounded-lg">
                           <div className="flex items-center gap-2 text-neon-cyan mb-2">
@@ -202,7 +201,7 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
         )}
       </div>
 
-      {/* ZEN MODE MODAL (FULLSCREEN VIEWER) */}
+      {/* ZEN MODE */}
       <AnimatePresence>
         {zenContent && (
             <motion.div 
@@ -234,16 +233,26 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
                                 remarkPlugins={[remarkMath]}
                                 rehypePlugins={[[rehypeKatex, { strict: 'ignore', throwOnError: false }], rehypeRaw]}
                                 components={{
+                                    pre({node, children, ...props}) {
+                                        // Just render children (the code block) to avoid double wrapping
+                                        return <>{children}</>;
+                                    },
                                     code({node, className, children, ...props}) {
                                         const match = /language-(\w+)/.exec(className || '')
                                         const lang = match ? match[1] : ''
                                         if (lang === 'glitch') return <GlitchBlock>{children}</GlitchBlock>
                                         if (lang === 'axiom') return <AxiomBlock>{children}</AxiomBlock>
                                         if (lang === 'matrix') return <MatrixBlock>{children}</MatrixBlock>
+                                        
                                         return match ? (
-                                            <code className={`${className} bg-black block p-6 rounded-xl border border-slate-700 my-6 text-sm font-mono overflow-x-auto`} {...props}>{children}</code>
+                                            <div className="relative group max-w-full my-6">
+                                                <div className="absolute top-0 right-0 px-2 py-1 text-[9px] font-mono text-slate-500 uppercase bg-slate-900 rounded-bl border-l border-b border-slate-700 z-10">{lang}</div>
+                                                <div className="bg-slate-950 rounded-lg border border-slate-700 overflow-x-auto shadow-inner">
+                                                    <code className={`${className} block p-4 text-xs md:text-sm font-mono whitespace-pre`} {...props}>{children}</code>
+                                                </div>
+                                            </div>
                                         ) : (
-                                            <code className="bg-slate-900 px-2 py-1 rounded text-neon-purple border border-slate-700 font-mono text-sm break-all" {...props}>{children}</code>
+                                            <code className="bg-slate-900 px-1.5 py-0.5 rounded text-neon-purple border border-slate-700/50 font-mono text-xs break-all" {...props}>{children}</code>
                                         )
                                     }
                                 }}
@@ -262,7 +271,7 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
 };
 
 const GlitchBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="relative inline-block group break-words">
+    <div className="relative inline-block group break-words my-2">
         <span className="relative z-10 text-neon-danger font-bold tracking-widest uppercase">{children}</span>
         <span className="absolute top-0 left-0 -z-10 w-full h-full text-neon-cyan opacity-50 animate-glitch translate-x-[1px] clip-path-inset-1">
             {children}
@@ -274,16 +283,16 @@ const GlitchBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 const AxiomBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="my-4 p-4 border-l-2 border-neon-purple bg-neon-purple/5 rounded-r-lg break-words">
+    <div className="my-4 p-4 border-l-2 border-neon-purple bg-neon-purple/5 rounded-r-lg break-words relative overflow-hidden">
         <div className="flex items-center gap-2 mb-2 text-neon-purple text-xs font-bold tracking-widest uppercase">
             <Sparkles size={12} /> Proto-Axiom
         </div>
-        <div className="text-sm font-mono text-slate-200 whitespace-pre-wrap">{children}</div>
+        <div className="text-sm font-mono text-slate-200 whitespace-pre-wrap relative z-10">{children}</div>
     </div>
 );
 
 const MatrixBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="my-4 p-4 bg-black border border-slate-800 rounded-lg font-mono text-xs shadow-inner shadow-black/50 max-w-full">
+    <div className="my-4 p-4 bg-black border border-slate-800 rounded-lg font-mono text-xs shadow-inner shadow-black/50 max-w-full overflow-hidden">
         <div className="flex items-center gap-2 mb-2 text-slate-500 border-b border-slate-900 pb-1">
             <Activity size={10} /> SENSORY MATRIX
         </div>
@@ -441,6 +450,10 @@ const LayerBlock: React.FC<{
                 remarkPlugins={[remarkMath]}
                 rehypePlugins={[[rehypeKatex, { strict: 'ignore', throwOnError: false }], rehypeRaw]}
                 components={{
+                    pre({node, children, ...props}) {
+                        // FIX: Pass through children directly to avoid double wrapping with code
+                        return <>{children}</>;
+                    },
                     code({node, className, children, ...props}) {
                         const match = /language-(\w+)/.exec(className || '')
                         const lang = match ? match[1] : ''
@@ -456,7 +469,7 @@ const LayerBlock: React.FC<{
                                 </div>
                             </div>
                         ) : (
-                            <code className="bg-slate-900 px-1.5 py-0.5 rounded text-neon-purple border border-slate-700/50 font-mono text-xs break-all whitespace-pre-wrap" {...props}>{children}</code>
+                            <code className="bg-slate-900 px-1.5 py-0.5 rounded text-neon-purple border border-slate-700/50 font-mono text-xs break-all" {...props}>{children}</code>
                         )
                     },
                     blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-neon-cyan/50 pl-4 py-1 my-4 bg-neon-cyan/5 italic text-slate-300" {...props} />,
