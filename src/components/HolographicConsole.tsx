@@ -313,6 +313,7 @@ const LayerBlock: React.FC<{
   const [displayedContent, setDisplayedContent] = React.useState("");
   const lastSpokenContent = useRef<string | null>(null); 
   const [isReadingLayer, setIsReadingLayer] = useState(false);
+  const speakTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
   const TYPE_SPEED = 3; 
 
@@ -321,20 +322,29 @@ const LayerBlock: React.FC<{
         let currentText = "";
         let currentIndex = 0;
         
-        if (lastSpokenContent.current !== layer.content) {
-            lastSpokenContent.current = layer.content;
-            setIsReadingLayer(true);
-            speak(
-                layer.content, 
-                lang, 
-                () => { if (onSpeakingStateChange) onSpeakingStateChange(true); }, 
-                () => { 
-                    setIsReadingLayer(false);
-                    if (onSpeakingStateChange) onSpeakingStateChange(false);
-                }
-            );
-        }
+        // --- STABILITY DEBOUNCE FOR VOICE ---
+        // Instead of triggering speech on every token update (which causes restarts),
+        // we wait for the text to stabilize for 1 second.
+        if (speakTimeoutRef.current) clearTimeout(speakTimeoutRef.current);
+        
+        speakTimeoutRef.current = setTimeout(() => {
+             // Only speak if content has changed significantly and we aren't already reading it
+             if (layer.content && layer.content !== lastSpokenContent.current) {
+                lastSpokenContent.current = layer.content;
+                setIsReadingLayer(true);
+                speak(
+                    layer.content, 
+                    lang, 
+                    () => { if (onSpeakingStateChange) onSpeakingStateChange(true); }, 
+                    () => { 
+                        setIsReadingLayer(false);
+                        if (onSpeakingStateChange) onSpeakingStateChange(false);
+                    }
+                );
+             }
+        }, 800); // 800ms debounce ensures we wait for a pause in generation
 
+        // --- TYPEWRITER VISUAL EFFECT ---
         const interval = setInterval(() => {
             if (currentIndex < layer.content.length) {
                 currentText += layer.content[currentIndex];
@@ -347,7 +357,12 @@ const LayerBlock: React.FC<{
             }
         }, TYPE_SPEED);
 
-        return () => clearInterval(interval);
+        return () => {
+            clearInterval(interval);
+            // Don't clear speak timeout on unmount, let it fire if stable? 
+            // No, strictly clear it to prevent speaking dead components.
+            if (speakTimeoutRef.current) clearTimeout(speakTimeoutRef.current);
+        };
     } else {
         setDisplayedContent(layer.content);
     }

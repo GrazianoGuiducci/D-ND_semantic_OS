@@ -7,12 +7,12 @@ let audioContext: AudioContext | null = null;
 let isMuted = true; // DISABLED BY DEFAULT
 const TYPE_SOUND_THROTTLE = 50; 
 let lastTypeTime = 0;
-let currentSource: AudioBufferSourceNode | null = null;
 
 // --- STREAM-BURST QUEUE ---
-let speechQueue: string[] = [];
-let isPlaying = false;
-let abortController: AbortController | null = null;
+// activeSessionId ensures we strictly ignore any async operations 
+// belonging to a previous speech request (preventing "ghost" audio).
+let activeSessionId = 0;
+let currentSource: AudioBufferSourceNode | null = null;
 
 // --- INITIALIZATION ---
 export const initAudio = () => {
@@ -22,7 +22,6 @@ export const initAudio = () => {
   if (audioContext.state === 'suspended') {
     audioContext.resume();
   }
-  // isMuted remains based on toggle, but defaults to true initially
 };
 
 export const toggleMute = () => {
@@ -150,63 +149,67 @@ export const playSFX = (type: 'click' | 'hover' | 'type' | 'success' | 'error' |
   }
 };
 
-// --- STREAM-BURST TTS EXECUTION ---
+// --- ROBUST TTS ENGINE ---
 
-const processQueue = async (
-    onStartCallback?: () => void, 
+const playNextChunk = async (
+    sessionId: number,
+    queue: string[],
+    onStartCallback?: () => void,
     onEndCallback?: () => void
 ) => {
-    if (speechQueue.length === 0 || !audioContext || isMuted) {
-        isPlaying = false;
+    // 1. ZOMBIE CHECK: If session changed, die immediately.
+    if (sessionId !== activeSessionId || isMuted || !audioContext) {
+        if (sessionId === activeSessionId && onEndCallback) onEndCallback();
+        return;
+    }
+
+    // 2. END OF QUEUE
+    if (queue.length === 0) {
         if (onEndCallback) onEndCallback();
         return;
     }
 
-    isPlaying = true;
-    const textChunk = speechQueue.shift(); // Get next sentence
-
+    const textChunk = queue.shift();
     if (!textChunk) {
-        processQueue(onStartCallback, onEndCallback);
+        playNextChunk(sessionId, queue, onStartCallback, onEndCallback);
         return;
     }
 
     try {
         if (onStartCallback) onStartCallback();
-        
-        // 1. Fetch Audio
-        const audioBase64 = await generateNeuralSpeech(textChunk);
-        
-        if (audioBase64) {
-            // Check cancellation before playing
-            if (abortController?.signal.aborted || isMuted) {
-                isPlaying = false;
-                if (onEndCallback) onEndCallback();
-                return;
-            }
 
-            // 2. Decode & Play
+        // 3. FETCH (Async)
+        const audioBase64 = await generateNeuralSpeech(textChunk);
+
+        // 4. ZOMBIE CHECK 2: Did session change while fetching?
+        if (sessionId !== activeSessionId) return;
+
+        if (audioBase64) {
             if (audioContext.state === 'suspended') await audioContext.resume();
+            
             const pcmData = base64ToUint8Array(audioBase64);
             const audioBuffer = createAudioBufferFromPCM(pcmData, audioContext);
             
             const source = audioContext.createBufferSource();
             source.buffer = audioBuffer;
             source.connect(audioContext.destination);
-            
+            currentSource = source;
+
             source.onended = () => {
-                // Continue to next chunk
-                processQueue(onStartCallback, onEndCallback);
+                currentSource = null;
+                // Recursively play next, maintaining Session ID
+                playNextChunk(sessionId, queue, onStartCallback, onEndCallback);
             };
             
             source.start();
-            currentSource = source;
         } else {
-            // If fetch fails, skip to next
-            processQueue(onStartCallback, onEndCallback);
+            // Skip bad chunk
+            playNextChunk(sessionId, queue, onStartCallback, onEndCallback);
         }
     } catch (e) {
-        console.warn("TTS Stream Error", e);
-        processQueue(onStartCallback, onEndCallback);
+        console.warn("TTS Error", e);
+        // Retry next chunk
+        playNextChunk(sessionId, queue, onStartCallback, onEndCallback);
     }
 };
 
@@ -216,39 +219,46 @@ export const speak = async (
     onStart?: () => void, 
     onEnd?: () => void
 ) => {
+    // Clean up previous
+    stopSpeech();
+
     if (isMuted) {
         if (onEnd) onEnd();
         return;
     }
 
-    stopSpeech(); // Clear previous
-    abortController = new AbortController();
+    // START NEW SESSION
+    activeSessionId++;
+    const mySessionId = activeSessionId;
 
-    // 1. Split Text into Logic Chunks (Heuristic)
-    const sentences = text.match(/[^.!?\n,:]+[.!?\n,:]+/g) || [text];
-    
-    // 2. Load Queue
-    speechQueue = sentences.map(s => s.trim()).filter(s => s.length > 0);
+    // Smart Splitting (Logic Chunks)
+    // Splits by punctuation but keeps the structure reasonably intact
+    const rawSentences = text.match(/[^.!?\n]+[.!?\n]+/g) || [text];
+    const speechQueue = rawSentences
+        .map(s => s.trim())
+        .filter(s => s.length > 1); // Ignore single chars/noise
 
-    // 3. Start Processing
-    processQueue(onStart, onEnd);
+    if (speechQueue.length === 0) {
+        if (onEnd) onEnd();
+        return;
+    }
+
+    playNextChunk(mySessionId, speechQueue, onStart, onEnd);
 };
 
 export const stopSpeech = () => {
-    if (abortController) {
-        abortController.abort();
-        abortController = null;
-    }
-    speechQueue = [];
-    isPlaying = false;
+    // Incrementing ID effectively kills any pending async fetches from previous calls
+    activeSessionId++; 
+    
     if (currentSource) {
         try {
             currentSource.stop();
-        } catch(e) {}
+            currentSource.disconnect();
+        } catch(e) {
+            // Ignore errors if already stopped
+        }
         currentSource = null;
     }
+    
     window.speechSynthesis.cancel();
-    if(audioContext && audioContext.state === 'running') {
-        audioContext.suspend();
-    }
 };
