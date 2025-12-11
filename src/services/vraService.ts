@@ -257,6 +257,13 @@ DO NOT TRANSLATE THE XML TAGS THEMSELVES (e.g. keep <L1>, <L2>, <R> as is).
 
 // --- CORNELIUS STRATEGY ---
 export const generateCorneliusStrategy = async (history: Message[], lang: Language = 'en'): Promise<string> => {
+    // COLD START EXPLANATION
+    if (history.length <= 1) {
+        return lang === 'en'
+            ? "THE VOID STATE. The system detects no perturbations. To trigger the collapse of the wavefunction, we must inject a distinct intent. The suggested paths (Architecture, Paradox, Chaos) represent the three fundamental vectors of creation: Order, Divergence, and Entropy."
+            : "STATO DI VUOTO (VOID STATE). Il sistema non rileva perturbazioni. Per innescare il collasso della funzione d'onda, dobbiamo iniettare un intento distinto. I percorsi suggeriti (Architettura, Paradosso, Caos) rappresentano i tre vettori fondamentali della creazione: Ordine, Divergenza ed Entropia.";
+    }
+
     try {
         const ai = getGenAIClient();
         const recentContext = history.slice(-4).map(m => `${m.role.toUpperCase()}: ${m.content.substring(0, 200)}`).join('\n');
@@ -371,16 +378,17 @@ export const sendMessageToVector = async (
 
 // --- ENHANCED PREDICTIVE INTENTS ---
 export const generatePredictiveIntents = async (history: Message[], lang: Language = 'en'): Promise<string[]> => {
+    // --- PROTOCOL: GENESIS (Cold Start) ---
+    // If the system is in the Void State (no history), we must offer
+    // the 3 Archetypal Paths to break the symmetry.
+    if (history.length <= 1) {
+        return lang === 'en' 
+         ? ["Define Architecture", "Explore Paradox", "Inject Chaos Variable"]
+         : ["Definisci Architettura", "Esplora Paradosso", "Inietta Variabile Caos"];
+    }
+
     try {
         const ai = getGenAIClient();
-        
-        // --- COLD START: HIGH POTENTIAL INITIALIZERS ---
-        if (history.length <= 1) {
-            return lang === 'en' 
-             ? ["Analyze Silence", "Inject Entropy", "Crystallize Intent"]
-             : ["Analizza il Silenzio", "Inietta Entropia", "Cristallizza Intento"];
-        }
-
         const recentContext = history.slice(-3).map(m => `${m.role.toUpperCase()}: ${m.content.substring(0, 300)}`).join('\n');
         const langPrompt = lang === 'en' ? "OUTPUT_LANGUAGE: ENGLISH" : "OUTPUT_LANGUAGE: ITALIAN";
         

@@ -32,7 +32,7 @@ const VectorMonitor: React.FC<VectorMonitorProps> = ({ vectors, vraState, collap
          <button 
             onClick={onToggle}
             className="p-3 rounded-xl bg-slate-900 text-neon-cyan mb-2 border border-slate-700 shadow-lg shrink-0 hover:bg-slate-800 hover:border-neon-cyan transition-all group z-50 relative" 
-            title="Expand Monitor"
+            title={t.titles.expand_view}
          >
             <Hexagon size={22} className="group-hover:scale-110 transition-transform" />
          </button>
@@ -112,7 +112,7 @@ const VectorMonitor: React.FC<VectorMonitorProps> = ({ vectors, vraState, collap
                 <Hexagon className="w-5 h-5 text-neon-cyan group-hover:scale-90 transition-transform" />
                 {/* TOOLTIP */}
                 <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                    COLLAPSE VIEW
+                    {t.titles.collapse_view}
                 </div>
             </button>
             <div>
@@ -173,7 +173,7 @@ const VectorMonitor: React.FC<VectorMonitorProps> = ({ vectors, vraState, collap
               {/* Lab Icon on Hover + TOOLTIP */}
               <div className="absolute right-3 top-3 opacity-0 group-hover:opacity-100 transition-opacity text-slate-500 z-20 flex flex-col items-end">
                   <Microscope size={16} />
-                  <span className="text-[9px] font-mono mt-1 text-slate-400 whitespace-nowrap bg-black/80 px-1 rounded">OPEN LAB</span>
+                  <span className="text-[9px] font-mono mt-1 text-slate-400 whitespace-nowrap bg-black/80 px-1 rounded">{t.titles.open_lab}</span>
               </div>
 
               {/* Activity Bar - Absolute Positioned to prevent Layout Shift */}
@@ -217,7 +217,7 @@ const VectorMonitor: React.FC<VectorMonitorProps> = ({ vectors, vraState, collap
                  <HelpCircle size={22} />
                  {/* Tooltip */}
                  <div className="absolute left-2 bottom-full mb-2 w-32 bg-slate-950 border border-slate-700 p-2 rounded text-[9px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 text-center">
-                     {t.titles.help} & Docs
+                     {t.titles.help}
                  </div>
              </button>
         )}

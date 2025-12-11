@@ -4,7 +4,7 @@ import { generateNeuralSpeech } from './vraService';
 
 // --- STATE ---
 let audioContext: AudioContext | null = null;
-let isMuted = true; // DISABLED BY DEFAULT
+let isMuted = false; // Controls System SFX only. Defaults to Unmuted (Sound On).
 const TYPE_SOUND_THROTTLE = 50; 
 let lastTypeTime = 0;
 
@@ -30,7 +30,8 @@ export const toggleMute = () => {
       initAudio();
   } else {
       isMuted = true;
-      stopSpeech();
+      // Note: We do NOT stop active speech here anymore, 
+      // because speech is now manual/user-initiated and separate from "System SFX".
   }
   return isMuted;
 };
@@ -158,8 +159,10 @@ const playNextChunk = async (
     onEndCallback?: () => void
 ) => {
     // 1. ZOMBIE CHECK: If session changed, die immediately.
-    if (sessionId !== activeSessionId || isMuted || !audioContext) {
-        if (sessionId === activeSessionId && onEndCallback) onEndCallback();
+    // Note: Removed check for !audioContext because we init it on demand if missing.
+    // Removed isMuted check because TTS is now manual override.
+    if (sessionId !== activeSessionId) {
+        if (onEndCallback) onEndCallback();
         return;
     }
 
@@ -185,23 +188,27 @@ const playNextChunk = async (
         if (sessionId !== activeSessionId) return;
 
         if (audioBase64) {
-            if (audioContext.state === 'suspended') await audioContext.resume();
+            // Ensure context is ready
+            if (!audioContext) initAudio();
+            if (audioContext && audioContext.state === 'suspended') await audioContext.resume();
             
-            const pcmData = base64ToUint8Array(audioBase64);
-            const audioBuffer = createAudioBufferFromPCM(pcmData, audioContext);
-            
-            const source = audioContext.createBufferSource();
-            source.buffer = audioBuffer;
-            source.connect(audioContext.destination);
-            currentSource = source;
+            if (audioContext) {
+                const pcmData = base64ToUint8Array(audioBase64);
+                const audioBuffer = createAudioBufferFromPCM(pcmData, audioContext);
+                
+                const source = audioContext.createBufferSource();
+                source.buffer = audioBuffer;
+                source.connect(audioContext.destination);
+                currentSource = source;
 
-            source.onended = () => {
-                currentSource = null;
-                // Recursively play next, maintaining Session ID
-                playNextChunk(sessionId, queue, onStartCallback, onEndCallback);
-            };
-            
-            source.start();
+                source.onended = () => {
+                    currentSource = null;
+                    // Recursively play next, maintaining Session ID
+                    playNextChunk(sessionId, queue, onStartCallback, onEndCallback);
+                };
+                
+                source.start();
+            }
         } else {
             // Skip bad chunk
             playNextChunk(sessionId, queue, onStartCallback, onEndCallback);
@@ -222,21 +229,18 @@ export const speak = async (
     // Clean up previous
     stopSpeech();
 
-    if (isMuted) {
-        if (onEnd) onEnd();
-        return;
-    }
+    // Removed the "if isMuted return" check. 
+    // If the user clicks play, they want to hear it, even if system SFX are off.
 
     // START NEW SESSION
     activeSessionId++;
     const mySessionId = activeSessionId;
 
     // Smart Splitting (Logic Chunks)
-    // Splits by punctuation but keeps the structure reasonably intact
     const rawSentences = text.match(/[^.!?\n]+[.!?\n]+/g) || [text];
     const speechQueue = rawSentences
         .map(s => s.trim())
-        .filter(s => s.length > 1); // Ignore single chars/noise
+        .filter(s => s.length > 1);
 
     if (speechQueue.length === 0) {
         if (onEnd) onEnd();

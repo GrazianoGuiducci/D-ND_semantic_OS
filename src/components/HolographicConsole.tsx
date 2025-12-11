@@ -26,6 +26,10 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
   
   // ZEN MODE STATE
   const [zenContent, setZenContent] = useState<{ content: string; type: 'raw' | 'markdown' } | null>(null);
+  
+  // EXCLUSIVE AUDIO PLAYBACK STATE
+  // Only one layer ID can be reading at a time.
+  const [currentlyReadingId, setCurrentlyReadingId] = useState<string | null>(null);
 
   const handleScroll = () => {
       if (!scrollRef.current) return;
@@ -55,6 +59,15 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
     isAutoScrollEnabled.current = true; 
     scrollToBottom(false);
   }, [messages.length, vraState, scrollToBottom]);
+
+  // Handle global speech stop logic if needed
+  useEffect(() => {
+      if (currentlyReadingId === null) {
+          if (onSpeakingStateChange) onSpeakingStateChange(false);
+      } else {
+          if (onSpeakingStateChange) onSpeakingStateChange(true);
+      }
+  }, [currentlyReadingId, onSpeakingStateChange]);
 
   return (
     <div className="flex-1 relative flex flex-col overflow-hidden bg-slate-950/95 backdrop-blur-md">
@@ -108,7 +121,7 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
                   <button 
                     onClick={() => setZenContent({ content: msg.content, type: 'raw' })}
                     className="absolute -left-8 top-2 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 text-slate-500 hover:text-white"
-                    title="Expand View"
+                    title={t.titles.expand_view}
                   >
                       <Maximize2 size={14} />
                   </button>
@@ -122,14 +135,18 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
                           if (layer.type === 'direct') renderedContent = t.status.system_ready;
                           if (layer.type === 'structural') renderedContent = t.status.kernel_info;
                       }
+                      
+                      const uniqueLayerId = `${msg.id}-${layer.id}`;
 
                       return (
                         <LayerBlock 
-                          key={`${msg.id}-${layer.id}`} 
+                          key={uniqueLayerId} 
+                          uniqueId={uniqueLayerId}
                           layer={{...layer, content: renderedContent}} 
                           index={idx} 
                           isLastMessage={index === messages.length - 1}
-                          onSpeakingStateChange={onSpeakingStateChange}
+                          currentlyReadingId={currentlyReadingId}
+                          setCurrentlyReadingId={setCurrentlyReadingId}
                           onContentUpdate={() => scrollToBottom(true)} 
                           lang={lang}
                           onExpand={(content) => setZenContent({ content, type: 'markdown' })}
@@ -142,7 +159,7 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
                        <button 
                         onClick={() => setZenContent({ content: msg.content, type: 'raw' })}
                         className="absolute -right-8 top-2 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 text-slate-500 hover:text-white"
-                        title="Expand View"
+                        title={t.titles.expand_view}
                       >
                           <Maximize2 size={14} />
                       </button>
@@ -154,7 +171,7 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
                       <div className="mt-2 p-3 bg-slate-900/50 border border-slate-800 rounded-lg">
                           <div className="flex items-center gap-2 text-neon-cyan mb-2">
                               <Globe size={12} />
-                              <span className="text-[10px] font-mono font-bold uppercase">Grounding Sources</span>
+                              <span className="text-[10px] font-mono font-bold uppercase">{t.console.grounding}</span>
                           </div>
                           <div className="flex flex-wrap gap-2">
                               {msg.groundingSources.map((source, i) => (
@@ -213,7 +230,7 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
                 <div className="h-16 border-b border-slate-700 flex items-center justify-between px-6 shrink-0 bg-slate-900/50">
                     <div className="flex items-center gap-2 text-neon-cyan">
                         <Maximize2 size={20} />
-                        <span className="font-mono font-bold tracking-widest">ZEN MODE :: EXPANDED VIEW</span>
+                        <span className="font-mono font-bold tracking-widest">{t.console.zen_mode}</span>
                     </div>
                     <button 
                         onClick={() => setZenContent(null)}
@@ -234,15 +251,14 @@ const HolographicConsole: React.FC<HolographicConsoleProps> = ({ messages, vraSt
                                 rehypePlugins={[[rehypeKatex, { strict: 'ignore', throwOnError: false }], rehypeRaw]}
                                 components={{
                                     pre({node, children, ...props}) {
-                                        // Just render children (the code block) to avoid double wrapping
                                         return <>{children}</>;
                                     },
                                     code({node, className, children, ...props}) {
                                         const match = /language-(\w+)/.exec(className || '')
                                         const lang = match ? match[1] : ''
                                         if (lang === 'glitch') return <GlitchBlock>{children}</GlitchBlock>
-                                        if (lang === 'axiom') return <AxiomBlock>{children}</AxiomBlock>
-                                        if (lang === 'matrix') return <MatrixBlock>{children}</MatrixBlock>
+                                        if (lang === 'axiom') return <AxiomBlock lang={lang}>{children}</AxiomBlock>
+                                        if (lang === 'matrix') return <MatrixBlock lang={lang}>{children}</MatrixBlock>
                                         
                                         return match ? (
                                             <div className="relative group max-w-full my-6">
@@ -282,39 +298,45 @@ const GlitchBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     </div>
 );
 
-const AxiomBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="my-4 p-4 border-l-2 border-neon-purple bg-neon-purple/5 rounded-r-lg break-words relative overflow-hidden">
-        <div className="flex items-center gap-2 mb-2 text-neon-purple text-xs font-bold tracking-widest uppercase">
-            <Sparkles size={12} /> Proto-Axiom
+const AxiomBlock: React.FC<{ children: React.ReactNode, lang?: Language }> = ({ children, lang = 'en' }) => {
+    const t = UI_TEXT[lang] || UI_TEXT['en'];
+    return (
+        <div className="my-4 p-4 border-l-2 border-neon-purple bg-neon-purple/5 rounded-r-lg break-words relative overflow-hidden">
+            <div className="flex items-center gap-2 mb-2 text-neon-purple text-xs font-bold tracking-widest uppercase">
+                <Sparkles size={12} /> {t.console.proto_axiom}
+            </div>
+            <div className="text-sm font-mono text-slate-200 whitespace-pre-wrap relative z-10">{children}</div>
         </div>
-        <div className="text-sm font-mono text-slate-200 whitespace-pre-wrap relative z-10">{children}</div>
-    </div>
-);
+    );
+};
 
-const MatrixBlock: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="my-4 p-4 bg-black border border-slate-800 rounded-lg font-mono text-xs shadow-inner shadow-black/50 max-w-full overflow-hidden">
-        <div className="flex items-center gap-2 mb-2 text-slate-500 border-b border-slate-900 pb-1">
-            <Activity size={10} /> SENSORY MATRIX
+const MatrixBlock: React.FC<{ children: React.ReactNode, lang?: Language }> = ({ children, lang = 'en' }) => {
+    const t = UI_TEXT[lang] || UI_TEXT['en'];
+    return (
+        <div className="my-4 p-4 bg-black border border-slate-800 rounded-lg font-mono text-xs shadow-inner shadow-black/50 max-w-full overflow-hidden">
+            <div className="flex items-center gap-2 mb-2 text-slate-500 border-b border-slate-900 pb-1">
+                <Activity size={10} /> {t.console.sensory_matrix}
+            </div>
+            <pre className="text-neon-emerald leading-tight whitespace-pre overflow-x-auto">{children}</pre>
         </div>
-        <pre className="text-neon-emerald leading-tight whitespace-pre overflow-x-auto">{children}</pre>
-    </div>
-);
+    );
+};
 
 const LayerBlock: React.FC<{ 
     layer: DNDLayer, 
+    uniqueId: string,
     index: number, 
     isLastMessage: boolean, 
-    onSpeakingStateChange?: (s: boolean) => void,
+    currentlyReadingId: string | null,
+    setCurrentlyReadingId: React.Dispatch<React.SetStateAction<string | null>>,
     onContentUpdate?: () => void,
     lang: Language,
     onExpand: (content: string) => void
-}> = ({ layer, index, isLastMessage, onSpeakingStateChange, onContentUpdate, lang, onExpand }) => {
+}> = ({ layer, uniqueId, index, isLastMessage, currentlyReadingId, setCurrentlyReadingId, onContentUpdate, lang, onExpand }) => {
   const [expanded, setExpanded] = React.useState(layer.type === 'direct');
   const [displayedContent, setDisplayedContent] = React.useState("");
-  const lastSpokenContent = useRef<string | null>(null); 
-  const [isReadingLayer, setIsReadingLayer] = useState(false);
-  const speakTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
+  const isReading = currentlyReadingId === uniqueId;
   const TYPE_SPEED = 3; 
 
   useEffect(() => {
@@ -322,29 +344,8 @@ const LayerBlock: React.FC<{
         let currentText = "";
         let currentIndex = 0;
         
-        // --- STABILITY DEBOUNCE FOR VOICE ---
-        // Instead of triggering speech on every token update (which causes restarts),
-        // we wait for the text to stabilize for 1 second.
-        if (speakTimeoutRef.current) clearTimeout(speakTimeoutRef.current);
-        
-        speakTimeoutRef.current = setTimeout(() => {
-             // Only speak if content has changed significantly and we aren't already reading it
-             if (layer.content && layer.content !== lastSpokenContent.current) {
-                lastSpokenContent.current = layer.content;
-                setIsReadingLayer(true);
-                speak(
-                    layer.content, 
-                    lang, 
-                    () => { if (onSpeakingStateChange) onSpeakingStateChange(true); }, 
-                    () => { 
-                        setIsReadingLayer(false);
-                        if (onSpeakingStateChange) onSpeakingStateChange(false);
-                    }
-                );
-             }
-        }, 800); // 800ms debounce ensures we wait for a pause in generation
-
-        // --- TYPEWRITER VISUAL EFFECT ---
+        // --- TYPEWRITER VISUAL EFFECT ONLY ---
+        // Removed auto-speech trigger. Voice is now strictly manual.
         const interval = setInterval(() => {
             if (currentIndex < layer.content.length) {
                 currentText += layer.content[currentIndex];
@@ -359,32 +360,31 @@ const LayerBlock: React.FC<{
 
         return () => {
             clearInterval(interval);
-            // Don't clear speak timeout on unmount, let it fire if stable? 
-            // No, strictly clear it to prevent speaking dead components.
-            if (speakTimeoutRef.current) clearTimeout(speakTimeoutRef.current);
         };
     } else {
         setDisplayedContent(layer.content);
     }
-  }, [layer.content, layer.type, isLastMessage, onSpeakingStateChange, lang]);
+  }, [layer.content, layer.type, isLastMessage]);
 
   const handleSpeakToggle = (e: React.MouseEvent) => {
       e.stopPropagation(); 
       playSFX('click');
       
-      if (isReadingLayer) {
+      if (isReading) {
+          // STOP
           stopSpeech();
-          setIsReadingLayer(false);
-          if (onSpeakingStateChange) onSpeakingStateChange(false);
+          setCurrentlyReadingId(null);
       } else {
-          setIsReadingLayer(true);
+          // START (Implicitly stops others via state change + service logic)
+          setCurrentlyReadingId(uniqueId);
           speak(
               layer.content, 
               lang,
-              () => { if (onSpeakingStateChange) onSpeakingStateChange(true); },
+              undefined,
               () => { 
-                  setIsReadingLayer(false);
-                  if (onSpeakingStateChange) onSpeakingStateChange(false);
+                  // When finished, reset state only if we are still the one reading
+                  // (Prevents stale closures from clearing a NEW reading state)
+                  setCurrentlyReadingId(current => current === uniqueId ? null : current);
               }
           );
       }
@@ -438,16 +438,16 @@ const LayerBlock: React.FC<{
             <button 
                 onClick={(e) => { e.stopPropagation(); onExpand(layer.content); }}
                 className="p-1.5 rounded transition-all hover:bg-white/10 text-slate-500 hover:text-white opacity-0 group-hover:opacity-100"
-                title="Zen Mode"
+                title={UI_TEXT[lang].titles.expand_view}
             >
                 <Maximize2 size={14} />
             </button>
             <button 
                 onClick={handleSpeakToggle}
-                className={`p-1.5 rounded transition-all hover:bg-white/10 ${isReadingLayer ? 'text-neon-cyan animate-pulse' : 'text-slate-500 hover:text-white'}`}
-                title={isReadingLayer ? "Stop Reading" : "Read Aloud"}
+                className={`p-1.5 rounded transition-all hover:bg-white/10 ${isReading ? 'text-neon-cyan animate-pulse' : 'text-slate-500 hover:text-white'}`}
+                title={isReading ? "Stop Reading" : "Read Aloud"}
             >
-                {isReadingLayer ? <Square size={14} fill="currentColor" /> : <Volume2 size={14} />}
+                {isReading ? <Square size={14} fill="currentColor" /> : <Volume2 size={14} />}
             </button>
         </div>
       </div>
@@ -466,19 +466,18 @@ const LayerBlock: React.FC<{
                 rehypePlugins={[[rehypeKatex, { strict: 'ignore', throwOnError: false }], rehypeRaw]}
                 components={{
                     pre({node, children, ...props}) {
-                        // FIX: Pass through children directly to avoid double wrapping with code
                         return <>{children}</>;
                     },
                     code({node, className, children, ...props}) {
                         const match = /language-(\w+)/.exec(className || '')
-                        const lang = match ? match[1] : ''
-                        if (lang === 'glitch') return <GlitchBlock>{children}</GlitchBlock>
-                        if (lang === 'axiom') return <AxiomBlock>{children}</AxiomBlock>
-                        if (lang === 'matrix') return <MatrixBlock>{children}</MatrixBlock>
+                        const langCode = match ? match[1] : ''
+                        if (langCode === 'glitch') return <GlitchBlock>{children}</GlitchBlock>
+                        if (langCode === 'axiom') return <AxiomBlock lang={lang}>{children}</AxiomBlock>
+                        if (langCode === 'matrix') return <MatrixBlock lang={lang}>{children}</MatrixBlock>
                         
                         return match ? (
                             <div className="relative group max-w-full my-4">
-                                <div className="absolute top-0 right-0 px-2 py-1 text-[9px] font-mono text-slate-500 uppercase bg-slate-900 rounded-bl border-l border-b border-slate-700 z-10">{lang}</div>
+                                <div className="absolute top-0 right-0 px-2 py-1 text-[9px] font-mono text-slate-500 uppercase bg-slate-900 rounded-bl border-l border-b border-slate-700 z-10">{langCode}</div>
                                 <div className="bg-slate-900 rounded-lg border border-slate-700 overflow-x-auto">
                                     <code className={`${className} block p-4 text-xs font-mono whitespace-pre`} {...props}>{children}</code>
                                 </div>

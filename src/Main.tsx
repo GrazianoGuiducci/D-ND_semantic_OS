@@ -36,12 +36,19 @@ const DEFAULT_INIT_MESSAGE: Message = {
 };
 
 const Main: React.FC = () => {
-  const [lang, setLang] = useState<Language>('en');
+  const [lang, setLang] = useState<Language>('it'); // DEFAULT: ITALIAN
   const toggleLang = () => { setLang(prev => prev === 'en' ? 'it' : 'en'); playSFX('click'); };
   const t = UI_TEXT[lang];
-  const [isMuted, setIsMuted] = useState(true); // DEFAULT MUTED
+  
+  // DEFAULT: SOUND ON (isMuted = false). This controls System SFX only.
+  const [isMuted, setIsMuted] = useState(false); 
   const [isSystemSpeaking, setIsSystemSpeaking] = useState(false); 
-  const handleToggleMute = () => { const newState = toggleMute(); setIsMuted(newState); if (!newState) playSFX('open'); };
+  
+  const handleToggleMute = () => { 
+      const newState = toggleMute(); 
+      setIsMuted(newState); 
+      if (!newState) playSFX('open'); 
+  };
 
   const [holocron, setHolocron] = useState<Holocron>(() => {
       let memory = loadHolocron();
@@ -104,9 +111,11 @@ const Main: React.FC = () => {
   }, [messages]);
 
   useEffect(() => {
+    // Initial Audio Context Init (for SFX) if not muted
+    if (!isMuted) initAudio();
+
     const timer = setTimeout(() => {
         setBootSequence(false);
-        // Do NOT init audio here to keep it muted by default
         const hasSeenOnboarding = localStorage.getItem('DND_ONBOARDING_COMPLETED');
         if (!hasSeenOnboarding) setTimeout(() => setShowOnboarding(true), 1000);
     }, 2000);
@@ -256,8 +265,6 @@ const Main: React.FC = () => {
 
   const executeMessageCycle = async (text: string, overrideVectorName?: string, imageBase64?: string, customHistory?: Message[]) => {
       updateInteraction();
-      // Only init audio if unmuted by user
-      if (!isMuted) initAudio(); 
       
       const finalContent = overrideVectorName ? `[OVERRIDE_VECTOR: ${overrideVectorName}] ${text}` : text;
       const userMsg: Message = {
@@ -438,28 +445,28 @@ const Main: React.FC = () => {
               <div className="hidden md:flex gap-2">
                   <button onClick={() => setShowApiKeyModal(true)} className="w-8 h-8 flex items-center justify-center bg-slate-900/50 border border-slate-600 hover:border-neon-cyan hover:text-neon-cyan rounded-lg text-slate-400 transition-all relative group">
                       <Key size={14} />
-                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">API KEY</div>
+                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">{t.titles.api_key_tooltip}</div>
                   </button>
                   <div className="w-[1px] h-6 bg-slate-700 mx-1"></div>
                   <button onClick={() => setShowEmergency(true)} className="flex items-center gap-1 px-2 py-1.5 bg-amber-950/30 border border-amber-600/50 rounded-lg text-xs font-mono text-amber-500 hover:text-white hover:bg-amber-900/50 transition-all shadow-[0_0_10px_rgba(245,158,11,0.1)] group relative">
                       <LifeBuoy size={14} /><span className="font-bold">{t.titles.sos}</span>
-                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">EMERGENCY</div>
+                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">{t.titles.emergency_tooltip}</div>
                   </button>
-                  <button onClick={handleToggleMute} className={`w-8 h-8 flex items-center justify-center bg-slate-900/50 border rounded-lg transition-all group relative ${isMuted ? 'border-slate-600 text-slate-500' : 'border-emerald-500 text-emerald-400'}`}>
+                  <button onClick={handleToggleMute} className={`w-8 h-8 flex items-center justify-center bg-slate-900/50 border rounded-lg transition-all group relative ${isMuted ? 'border-red-500 text-red-400' : 'border-emerald-500 text-emerald-400'}`}>
                       {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">{isMuted ? "UNMUTE" : "MUTE"}</div>
+                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">{isMuted ? t.titles.unmute : t.titles.mute}</div>
                   </button>
                   <button onClick={toggleLang} className="flex items-center gap-1 px-2 py-1.5 bg-slate-900/50 border border-slate-600 rounded-lg text-xs font-mono text-neon-purple hover:text-white transition-all group relative">
                       <Globe size={14} /><span className="font-bold">{lang === 'en' ? 'EN' : 'IT'}</span>
-                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">SWITCH LANGUAGE</div>
+                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">{t.titles.switch_lang}</div>
                   </button>
                   <button onClick={() => setShowPurgeModal(true)} className="w-8 h-8 flex items-center justify-center bg-red-950/30 border border-red-900/50 rounded-lg text-red-400 hover:text-white hover:bg-red-900/50 transition-all group relative">
                       <Trash2 size={14} />
-                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">PURGE MEMORY</div>
+                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">{t.titles.purge_tooltip}</div>
                   </button>
                   <button onClick={() => handleOpenDocs()} className="flex items-center gap-2 px-3 py-1.5 bg-slate-900/50 border border-slate-700 rounded-lg text-xs font-mono text-slate-400 hover:text-neon-cyan hover:border-neon-cyan transition-all group relative">
                       <BookOpen size={14} /><span className="hidden lg:inline">{t.titles.archives}</span>
-                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">MANUAL</div>
+                      <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-[1001]">{t.titles.manual}</div>
                   </button>
               </div>
            </div>

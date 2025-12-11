@@ -207,7 +207,7 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                 <div className="bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-lg p-2 shadow-2xl flex gap-2 pointer-events-auto max-w-3xl flex-wrap justify-center items-center">
                     <div className="flex items-center gap-2 mr-2 border-r border-slate-700 pr-2">
                         <GitBranch size={14} className="text-neon-purple animate-pulse" />
-                        <span className="text-[9px] font-mono text-slate-400 uppercase tracking-wider">Neural Path</span>
+                        <span className="text-[9px] font-mono text-slate-400 uppercase tracking-wider">{text.neural_path}</span>
                         <button 
                             type="button" 
                             onClick={(e) => { e.stopPropagation(); onOpenCornelius(); }}
@@ -222,7 +222,7 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                         </button>
                     </div>
                     {loadingPredictions ? (
-                        <div className="text-[10px] font-mono text-slate-500 animate-pulse px-2">CALCULATING PROBABILITIES...</div>
+                        <div className="text-[10px] font-mono text-slate-500 animate-pulse px-2">{text.calculating}</div>
                     ) : (
                         predictions.map((pred, i) => {
                             let Icon = ArrowUpRight;
@@ -232,17 +232,17 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                             if (i === 0) { 
                                 Icon = Layers; 
                                 colorClass = "text-neon-cyan border-neon-cyan/30 bg-neon-cyan/5 hover:bg-neon-cyan/10";
-                                tooltipText = "Analytic: Deep Logic Scan";
+                                tooltipText = text.pred_analytic;
                             } 
                             if (i === 1) { 
                                 Icon = Sparkles; 
                                 colorClass = "text-neon-purple border-neon-purple/30 bg-neon-purple/5 hover:bg-neon-purple/10";
-                                tooltipText = "Synthetic: Lateral Divergence";
+                                tooltipText = text.pred_synthetic;
                             } 
                             if (i === 2) { 
                                 Icon = Hammer; 
                                 colorClass = "text-neon-emerald border-neon-emerald/30 bg-neon-emerald/5 hover:bg-neon-emerald/10";
-                                tooltipText = "Structural: Formalize Axiom";
+                                tooltipText = text.pred_structural;
                             } 
 
                             return (
@@ -284,7 +284,7 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                         <>
                             <video ref={videoRef} className="w-full h-auto object-cover" autoPlay playsInline muted />
                             <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/60 px-2 py-0.5 rounded text-[10px] font-mono text-neon-cyan border border-neon-cyan/30 animate-pulse z-20">
-                                <div className="w-1.5 h-1.5 bg-red-500 rounded-full" /> LIVE FEED
+                                <div className="w-1.5 h-1.5 bg-red-500 rounded-full" /> {text.live_feed}
                             </div>
                             <div className="absolute bottom-4 left-0 right-0 flex justify-center z-30">
                                 <button onClick={captureFrame} className="w-12 h-12 rounded-full border-2 border-white bg-white/20 hover:bg-white/40 flex items-center justify-center transition-all active:scale-95 shadow-[0_0_20px_white]">
@@ -297,7 +297,7 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                     {capturedImage && (
                         <div className="relative">
                             <img src={capturedImage} alt="Analysis Target" className="w-full h-auto max-h-[300px] object-contain bg-slate-900" />
-                            <div className="absolute top-2 left-2 bg-black/70 px-2 py-1 rounded text-[10px] font-mono text-neon-emerald border border-neon-emerald/50 z-20 shadow-lg">TARGET LOCKED</div>
+                            <div className="absolute top-2 left-2 bg-black/70 px-2 py-1 rounded text-[10px] font-mono text-neon-emerald border border-neon-emerald/50 z-20 shadow-lg">{text.target_locked}</div>
                             <button onClick={clearCapture} className="absolute top-2 right-2 p-1.5 bg-red-900/90 text-white rounded border border-red-500 hover:bg-red-700 transition-colors z-20 shadow-lg"><X size={14} /></button>
                         </div>
                     )}
@@ -380,8 +380,8 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                 
                 {/* TOOLTIP */}
                 <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-400 opacity-0 group-hover/vector:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-[1001]">
-                    <span className="font-bold text-white block">{(text as any).tooltip_vector || "VECTOR OVERRIDE"}</span>
-                    <span>{(text as any).tooltip_vector_desc || "Force a specific mindset"}</span>
+                    <span className="font-bold text-white block">{text.tooltip_vector}</span>
+                    <span>{text.tooltip_vector_desc}</span>
                 </div>
             </button>
 
@@ -395,8 +395,8 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                 
                 {/* TOOLTIP */}
                 <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-400 opacity-0 group-hover/camera:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-[1001]">
-                    <span className="font-bold text-white block">{(text as any).tooltip_camera || "VISUAL CORTEX"}</span>
-                    <span>{(text as any).tooltip_camera_desc || "Link camera feed"}</span>
+                    <span className="font-bold text-white block">{text.tooltip_camera}</span>
+                    <span>{text.tooltip_camera_desc}</span>
                 </div>
             </button>
             
@@ -406,8 +406,8 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                 <ImageIcon size={18} />
                 {/* TOOLTIP */}
                 <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-400 opacity-0 group-hover/upload:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-[1001]">
-                    <span className="font-bold text-white block">{(text as any).tooltip_upload || "UPLOAD DATA"}</span>
-                    <span>{(text as any).tooltip_upload_desc || "Analyze existing image"}</span>
+                    <span className="font-bold text-white block">{text.tooltip_upload}</span>
+                    <span>{text.tooltip_upload_desc}</span>
                 </div>
             </label>
 
@@ -416,8 +416,8 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                     <RotateCw size={18} />
                     {/* TOOLTIP */}
                     <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-400 opacity-0 group-hover/regen:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-[1001]">
-                        <span className="font-bold text-white block">{(text as any).tooltip_regenerate || "REGENERATE"}</span>
-                        <span>{(text as any).tooltip_regenerate_desc || "Try another probability"}</span>
+                        <span className="font-bold text-white block">{text.tooltip_regenerate}</span>
+                        <span>{text.tooltip_regenerate_desc}</span>
                     </div>
                 </button>
             )}
@@ -461,7 +461,7 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
                 {/* TOOLTIP for Charging State */}
                 <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] font-mono whitespace-nowrap opacity-0 group-hover/dream:opacity-100 transition-opacity pointer-events-none shadow-lg z-[1001] text-center">
                     <span className={`font-bold block ${canDream ? 'text-neon-purple' : 'text-slate-500'}`}>
-                        {canDream ? ((text as any).tooltip_dream || "DREAM CYCLE READY") : "GATHERING ENTROPY..."}
+                        {canDream ? text.tooltip_dream : "GATHERING ENTROPY..."}
                     </span>
                     {!canDream && <span className="text-slate-400">CHARGE: {Math.round(dreamProgress)}%</span>}
                 </div>
@@ -471,7 +471,7 @@ const InputMatrix: React.FC<InputMatrixProps> = ({ onSend, onRegenerate, onReset
               <Send size={18} />
               {/* TOOLTIP */}
                 <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-950 border border-slate-700 px-2 py-1 rounded text-[9px] text-slate-400 opacity-0 group-hover/send:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-[1001]">
-                    <span className="font-bold text-white block">{(text as any).tooltip_send || "TRANSMIT"}</span>
+                    <span className="font-bold text-white block">{text.tooltip_send}</span>
                 </div>
             </button>
           </div>

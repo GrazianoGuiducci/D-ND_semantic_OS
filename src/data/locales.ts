@@ -21,7 +21,23 @@ export const UI_TEXT = {
       purge: "PURGE",
       help: "HELP",
       sos: "SOS",
-      api_key: "NEURAL LINK"
+      api_key: "NEURAL LINK",
+      collapse_view: "COLLAPSE VIEW",
+      expand_view: "EXPAND VIEW",
+      open_lab: "OPEN LAB",
+      api_key_tooltip: "API KEY CONFIG",
+      emergency_tooltip: "EMERGENCY BEACON",
+      mute: "MUTE SFX",
+      unmute: "UNMUTE SFX",
+      switch_lang: "SWITCH LANGUAGE",
+      purge_tooltip: "PURGE MEMORY",
+      manual: "MANUAL"
+    },
+    console: {
+        grounding: "GROUNDING SOURCES",
+        zen_mode: "ZEN MODE :: EXPANDED VIEW",
+        sensory_matrix: "SENSORY MATRIX",
+        proto_axiom: "PROTO-AXIOM"
     },
     vra_states: {
       IDLE: "IDLE",
@@ -45,11 +61,15 @@ export const UI_TEXT = {
       state_label: "STATE:",
       linked: "LINKED",
       extracting: "EXTRACTING PROTO-AXIOM...",
-      stable: "STABILE",
+      stable: "STABLE",
       crystallizing: "CRYSTALLIZING",
       search_placeholder: "Filter Axioms...",
       export: "EXPORT MEMORY",
-      delete: "DISSOLVE AXIOM"
+      delete: "DISSOLVE AXIOM",
+      tooltip_desc: "Visualizing the probabilistic collapse of intent.",
+      engine_title: "PROBABILISTIC ENGINE",
+      nucleus: "Axiomatic Nucleus Formalized.",
+      click_evolve: "Click to Trigger Exponential Mathematical Evolution."
     },
     input: {
       placeholder_init: "Initialize Perturbation Vector...",
@@ -61,6 +81,8 @@ export const UI_TEXT = {
       upload_visual: "Visual Data Attached",
       regenerate: "REGENERATE RESPONSE",
       reset_chat: "RESET SESSION",
+      neural_path: "NEURAL PATH",
+      calculating: "CALCULATING PROBABILITIES...",
       // TOOLTIPS
       tooltip_vector: "VECTOR OVERRIDE",
       tooltip_vector_desc: "Force a specific mindset",
@@ -71,7 +93,14 @@ export const UI_TEXT = {
       tooltip_regenerate: "REGENERATE",
       tooltip_regenerate_desc: "Try another probability",
       tooltip_dream: "DREAM CYCLE",
-      tooltip_send: "TRANSMIT"
+      tooltip_send: "TRANSMIT",
+      // DYNAMIC PREDICTIONS
+      pred_analytic: "Analytic: Deep Logic Scan",
+      pred_synthetic: "Synthetic: Lateral Divergence",
+      pred_structural: "Structural: Formalize Axiom",
+      // CAMERA STATES
+      live_feed: "LIVE FEED",
+      target_locked: "TARGET LOCKED"
     },
     vectors: {
       analytic: "ANALYTIC",
@@ -190,7 +219,23 @@ export const UI_TEXT = {
       purge: "RESET",
       help: "GUIDA",
       sos: "SOS",
-      api_key: "LINK NEURALE"
+      api_key: "LINK NEURALE",
+      collapse_view: "COLLASSA VISTA",
+      expand_view: "ESPENDI VISTA",
+      open_lab: "APRI LAB",
+      api_key_tooltip: "CONFIG API KEY",
+      emergency_tooltip: "SEGNALE EMERGENZA",
+      mute: "MUTA SFX",
+      unmute: "ATTIVA SFX",
+      switch_lang: "CAMBIA LINGUA",
+      purge_tooltip: "SVUOTA MEMORIA",
+      manual: "MANUALE"
+    },
+    console: {
+        grounding: "FONTI DI GROUNDING",
+        zen_mode: "MODALITÀ ZEN :: VISTA ESTESA",
+        sensory_matrix: "MATRICE SENSORIALE",
+        proto_axiom: "PROTO-ASSIOMA"
     },
     vra_states: {
       IDLE: "INATTIVO",
@@ -218,7 +263,11 @@ export const UI_TEXT = {
       crystallizing: "CRISTALLIZZAZIONE",
       search_placeholder: "Filtra Assiomi...",
       export: "ESPORTA MEMORIA",
-      delete: "DISSOLVI ASSIOMA"
+      delete: "DISSOLVI ASSIOMA",
+      tooltip_desc: "Visualizzazione del collasso probabilistico dell'intento.",
+      engine_title: "MOTORE PROBABILISTICO",
+      nucleus: "Nucleo Assiomatico Formalizzato.",
+      click_evolve: "Clicca per innescare l'Evoluzione Matematica Esponenziale."
     },
     input: {
       placeholder_init: "Inizializza Vettore di Perturbazione...",
@@ -230,6 +279,8 @@ export const UI_TEXT = {
       upload_visual: "Dati Visivi Allegati",
       regenerate: "RIGENERA RISPOSTA",
       reset_chat: "RESETTA SESSIONE",
+      neural_path: "PERCORSO NEURALE",
+      calculating: "CALCOLO PROBABILITÀ...",
       // TOOLTIPS
       tooltip_vector: "OVERRIDE VETTORIALE",
       tooltip_vector_desc: "Forza una mentalità specifica",
@@ -240,7 +291,14 @@ export const UI_TEXT = {
       tooltip_regenerate: "RIGENERA",
       tooltip_regenerate_desc: "Prova un'altra probabilità",
       tooltip_dream: "CICLO ONIRICO",
-      tooltip_send: "TRASMETTI"
+      tooltip_send: "TRASMETTI",
+       // DYNAMIC PREDICTIONS
+      pred_analytic: "Analitico: Scansione Logica",
+      pred_synthetic: "Sintetico: Divergenza Laterale",
+      pred_structural: "Strutturale: Formalizza Assioma",
+      // CAMERA STATES
+      live_feed: "FLUSSO LIVE",
+      target_locked: "BERSAGLIO ACQUISITO"
     },
     vectors: {
       analytic: "ANALITICO",

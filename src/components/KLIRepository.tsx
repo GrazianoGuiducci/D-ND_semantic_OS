@@ -106,7 +106,7 @@ const KLIRepository: React.FC<KLIRepositoryProps> = ({ unifiedAxiom, matrixState
                 {/* TOOLTIP: POINTING LEFT (INWARDS) */}
                 <div className="absolute right-full mr-3 top-1/2 -translate-y-1/2 bg-slate-950 border border-slate-700 p-2 rounded-lg text-right opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-[999] shadow-2xl w-40 flex flex-col gap-1 before:content-[''] before:absolute before:left-full before:top-1/2 before:-translate-y-1/2 before:border-8 before:border-transparent before:border-l-slate-700">
                     <span className={`text-[10px] font-bold font-mono uppercase ${style.color}`}>{t.titles.kli_repo}</span>
-                    <span className="text-[9px] text-slate-400 leading-tight">Visualizing the probabilistic collapse of intent.</span>
+                    <span className="text-[9px] text-slate-400 leading-tight">{t.kli.tooltip_desc}</span>
                 </div>
             </button>
             
@@ -143,7 +143,7 @@ const KLIRepository: React.FC<KLIRepositoryProps> = ({ unifiedAxiom, matrixState
                 <button 
                     onClick={onToggle}
                     className="p-2 bg-slate-800 rounded-lg hover:bg-slate-700 transition-colors cursor-pointer group border border-slate-700"
-                    title="Collapse"
+                    title={t.titles.collapse_view}
                 >
                     <Network className={`w-5 h-5 ${style.color} group-hover:scale-90 transition-transform`} />
                 </button>
@@ -152,7 +152,7 @@ const KLIRepository: React.FC<KLIRepositoryProps> = ({ unifiedAxiom, matrixState
                         {t.titles.kli_repo} <span className="text-[9px] px-1.5 py-0.5 bg-slate-800 rounded text-slate-400">v3.1</span>
                     </h2>
                     <div className="flex items-center gap-2">
-                        <p className="text-[10px] text-slate-500 font-bold tracking-wide">PROBABILISTIC ENGINE</p>
+                        <p className="text-[10px] text-slate-500 font-bold tracking-wide">{t.kli.engine_title}</p>
                     </div>
                 </div>
             </div>
@@ -227,7 +227,7 @@ const KLIRepository: React.FC<KLIRepositoryProps> = ({ unifiedAxiom, matrixState
                     
                     {/* Tooltip for Formula */}
                     <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-48 p-2 bg-black border border-slate-700 rounded text-[9px] text-slate-400 opacity-0 group-hover/formula:opacity-100 transition-opacity pointer-events-none text-center shadow-xl">
-                        Click to Trigger Exponential Mathematical Evolution.
+                        {t.kli.click_evolve}
                     </div>
                 </button>
 
@@ -292,7 +292,7 @@ const KLIRepository: React.FC<KLIRepositoryProps> = ({ unifiedAxiom, matrixState
       {/* Footer Info */}
       <div className="p-3 border-t border-slate-800 text-center bg-slate-900/50 backdrop-blur-sm z-20 shrink-0">
           <p className="text-[9px] text-slate-500 font-medium tracking-tight">
-              Axiomatic Nucleus Formalized.
+              {t.kli.nucleus}
           </p>
       </div>
 
